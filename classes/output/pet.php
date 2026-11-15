@@ -142,10 +142,12 @@ class pet implements \renderable, \templatable {
             ];
         }
 
+        $streak = (int)$this->state->streak;
         $look = self::LOOKS[$condition];
         $skin = [
             'condition' => $condition,
-            'scale' => (string)(0.7 + 0.1 * ($stage - 1)),
+            'width' => 140 + 20 * ($stage - 1),
+            'height' => (int)round((140 + 20 * ($stage - 1)) * 7 / 8),
             'eyes' . $look['eyes'] => true,
             'mouth' . $look['mouth'] => true,
             'body' . $look['body'] => true,
@@ -172,13 +174,29 @@ class pet implements \renderable, \templatable {
             'hasindicators' => !empty($indicators),
             'indicators' => $indicators,
             'stagetext' => get_string('stage_' . $stage, 'block_sitepet'),
-            'streak' => (int)$this->state->streak,
+            'streak' => $streak,
+            'streaktext' => get_string($streak === 1 ? 'streakday' : 'streakdays', 'block_sitepet', $streak),
             'feedstoday' => (int)$this->state->feedstoday,
-            'checkedtext' => $this->state->timechecked ?
-                get_string('lastcheckup', 'block_sitepet', format_time($this->now - (int)$this->state->timechecked)) :
-                get_string('nocheckupyet', 'block_sitepet'),
+            'checkedtext' => $this->checked_text(),
             'hasrecent' => !empty($recent),
             'recent' => $recent,
         ];
+    }
+
+    /**
+     * When the last check-up ran, in words.
+     *
+     * @return string
+     */
+    protected function checked_text(): string {
+        if (empty($this->state->timechecked)) {
+            return get_string('nocheckupyet', 'block_sitepet');
+        }
+        $ago = $this->now - (int)$this->state->timechecked;
+        if ($ago < MINSECS) {
+            // Core's format_time() says "now" for 0 seconds, which would read "now ago".
+            return get_string('lastcheckupjustnow', 'block_sitepet');
+        }
+        return get_string('lastcheckup', 'block_sitepet', format_time($ago));
     }
 }

@@ -244,4 +244,20 @@ final class health_test extends \advanced_testcase {
             $this->assertStringStartsWith('/', $result['url']);
         }
     }
+
+    /**
+     * A newer Moodle release names the newest version in the problem text.
+     */
+    public function test_core_update_problem(): void {
+        $this->assertNull(health::core_update_problem([]));
+        $updates = [
+            (object)['version' => 2026100800.00, 'release' => '5.3.1 (Build: 20261008)'],
+            (object)['version' => 2026101500.00, 'release' => '5.3.2 (Build: 20261015)'],
+        ];
+        $problem = health::core_update_problem($updates);
+        $this->assertSame('grumpy', $problem['condition']);
+        $this->assertSame('5.3.2 (Build: 20261015)', $problem['a']);
+        $text = get_string('problem_coreupdate', 'block_sitepet', $problem['a']);
+        $this->assertSame('A newer Moodle release is available: 5.3.2 (Build: 20261015)', $text);
+    }
 }

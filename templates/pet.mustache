@@ -26,7 +26,7 @@
     * skinhtml - the rendered skin (block_sitepet/skins/*)
     * hasproblems, problemcount, problems - list of {text, url, severitylabel, badgeclass, conditionlabel}
     * hasindicators, indicators - list of {label}
-    * stagetext, streak, feedstoday, checkedtext
+    * stagetext, streak, streaktext, feedstoday, checkedtext
     * hasrecent, recent - list of {healthy, text}
 
     Example context (json):
@@ -46,6 +46,7 @@
         "indicators": [{"label": "Fleas"}],
         "stagetext": "Youngster",
         "streak": 2,
+        "streaktext": "2 days",
         "feedstoday": 120,
         "checkedtext": "Last check-up 3 mins ago",
         "hasrecent": true,
@@ -89,7 +90,7 @@
         <dt class="col-6 fw-normal">{{#str}} stage, block_sitepet {{/str}}</dt>
         <dd class="col-6 mb-0">{{stagetext}}</dd>
         <dt class="col-6 fw-normal">{{#str}} streak, block_sitepet {{/str}}</dt>
-        <dd class="col-6 mb-0">{{#str}} streakdays, block_sitepet, {{streak}} {{/str}}</dd>
+        <dd class="col-6 mb-0">{{streaktext}}</dd>
         <dt class="col-6 fw-normal">{{#str}} feedstoday, block_sitepet {{/str}}</dt>
         <dd class="col-6 mb-0">{{feedstoday}}</dd>
     </dl>

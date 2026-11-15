@@ -84,6 +84,7 @@ summary.block_sitepet-summary::-webkit-details-marker {
 
 .block_sitepet-status {
     font-weight: bold;
+    color: var(--bs-body-color);
 }
 
 .block_sitepet-details[open] .block_sitepet-toggle {

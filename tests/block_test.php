@@ -78,6 +78,26 @@ final class block_test extends \advanced_testcase {
         $this->assertStringContainsString('under a little party hat', $html);
         $this->assertStringContainsString('class="sp-hat"', $html);
         $this->assertStringNotContainsString('<details', $html);
+        $this->assertStringContainsString('Last check-up 1 min ago', $html);
+        $this->assertStringContainsString('0 days', $html);
+    }
+
+    /**
+     * A check-up under a minute old reads "just now", and a one-day streak is singular.
+     */
+    public function test_just_checked_and_one_day_streak(): void {
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        $this->make_healthy();
+        $state = state::load();
+        $state->timechecked = time();
+        $state->streak = 1;
+        state::save($state);
+
+        $html = $this->render_block();
+        $this->assertStringContainsString('Last check-up just now', $html);
+        $this->assertStringNotContainsString('now ago', $html);
+        $this->assertStringContainsString('1 day<', $html);
     }
 
     /**

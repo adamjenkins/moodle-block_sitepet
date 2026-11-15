@@ -215,10 +215,10 @@ class health {
     protected function upgrade_problems(): array {
         global $CFG;
         $problems = [];
-        $base = ['condition' => 'grumpy', 'source' => 'upgrades', 'input' => 'upgrades', 'a' => '', 'url' => '/admin/index.php'];
+        $base = ['condition' => 'grumpy', 'source' => 'upgrades', 'input' => 'upgrades', 'url' => '/admin/index.php'];
 
         if (moodle_needs_upgrading()) {
-            $problems[] = $base + ['severity' => self::SEV_SERIOUS, 'stringid' => 'upgradepending'];
+            $problems[] = $base + ['severity' => self::SEV_SERIOUS, 'stringid' => 'upgradepending', 'a' => ''];
         }
 
         // Only read what the update checker already fetched: never call out to the network here.
@@ -228,13 +228,33 @@ class health {
                 'minmaturity' => $CFG->updateminmaturity ?? MATURITY_STABLE,
                 'notifybuilds' => !empty($CFG->updatenotifybuilds),
             ]);
-            if (!empty($updates)) {
-                $newest = end($updates);
-                $problems[] = $base + ['severity' => self::SEV_MODERATE, 'stringid' => 'coreupdate',
-                    'a' => (string)($newest->release ?? $newest->version ?? '')];
+            if ($problem = self::core_update_problem($updates ?: [])) {
+                $problems[] = $problem;
             }
         }
         return $problems;
+    }
+
+    /**
+     * Grumpy when the update checker knows of a newer Moodle release.
+     *
+     * @param \core\update\info[] $updates core updates from the update checker's cached data
+     * @return array|null problem naming the newest release
+     */
+    public static function core_update_problem(array $updates): ?array {
+        if (empty($updates)) {
+            return null;
+        }
+        $newest = end($updates);
+        return [
+            'condition' => 'grumpy',
+            'severity' => self::SEV_MODERATE,
+            'source' => 'upgrades',
+            'input' => 'upgrades',
+            'stringid' => 'coreupdate',
+            'a' => (string)($newest->release ?? $newest->version ?? ''),
+            'url' => '/admin/index.php',
+        ];
     }
 
     /**
