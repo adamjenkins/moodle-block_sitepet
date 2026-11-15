@@ -1,0 +1,186 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template block_sitepet/skins/default
+
+    The default pet: a round creature drawn as inline SVG.
+
+    A skin is a template in templates/skins/ (a theme can override it). It receives
+    one flag per feature, so a new skin only has to draw the flags it cares about:
+    eyes{open|happy|sad|angry|closed|half|dizzy}, mouth{smile|frown|flat|open|wavy},
+    body{normal|wide|thin}, extras (hat, blush, bowl, bed, thermometer, scarf, rednose,
+    plaster, stars, shabby, fleas, zzz) and growth (shell, ears, tail, bowtie, scale).
+
+    Context variables required for this template:
+    * domid - unique id prefix
+    * alttext - text alternative for the picture
+    * condition - condition name (CSS hook)
+    * scale - growth stage scale factor
+
+    Example context (json):
+    {
+        "domid": "block_sitepet123",
+        "alttext": "Byte, a small round creature, beams under a little party hat.",
+        "condition": "happy",
+        "scale": "0.9",
+        "eyeshappy": true,
+        "mouthsmile": true,
+        "bodynormal": true,
+        "hat": true,
+        "blush": true,
+        "ears": true,
+        "tail": true
+    }
+}}
+<svg class="block_sitepet-pet" viewBox="0 0 160 140" width="160" height="140" role="img" aria-labelledby="{{domid}}-title" focusable="false" xmlns="http://www.w3.org/2000/svg">
+    <title id="{{domid}}-title">{{alttext}}</title>
+    {{#bowl}}
+    <path class="sp-bowl" d="M122 124 h32 a16 10 0 0 1 -32 0 z" fill="#ced4da" stroke="#212529" stroke-width="2"/>
+    {{/bowl}}
+    <g transform="translate(80 126) scale({{scale}}) translate(-80 -126)">
+        <g class="sp-bob">
+            {{#tail}}
+            <path d="M116 104 q20 -4 14 -24" fill="none" stroke="#212529" stroke-width="3" stroke-linecap="round"/>
+            {{/tail}}
+            {{#ears}}
+            <path class="sp-body" d="M54 58 L48 30 L72 48 Z"/>
+            <path class="sp-body" d="M106 58 L112 30 L88 48 Z"/>
+            {{/ears}}
+            <ellipse class="sp-body" cx="64" cy="121" rx="11" ry="5"/>
+            <ellipse class="sp-body" cx="96" cy="121" rx="11" ry="5"/>
+            {{#bodynormal}}
+            <ellipse class="sp-body" cx="80" cy="84" rx="44" ry="38"/>
+            {{/bodynormal}}
+            {{#bodywide}}
+            <ellipse class="sp-body" cx="80" cy="86" rx="58" ry="36"/>
+            {{/bodywide}}
+            {{#bodythin}}
+            <ellipse class="sp-body" cx="80" cy="84" rx="32" ry="40"/>
+            {{/bodythin}}
+            <ellipse cx="80" cy="100" rx="20" ry="14" fill="#ffffff" opacity="0.35"/>
+            {{#shabby}}
+            <path d="M44 92 Q80 82 116 92 L114 108 l-6 6 l-6 -6 l-6 6 l-6 -6 l-6 6 l-6 -6 l-6 6 l-6 -6 l-6 6 l-6 -6 L46 108 Z" fill="#8a6d4b" stroke="#212529" stroke-width="2" stroke-linejoin="round"/>
+            <rect x="88" y="93" width="12" height="10" fill="#c9a66b" stroke="#212529" stroke-width="1.5" stroke-dasharray="2 2"/>
+            <rect x="56" y="96" width="9" height="8" fill="#a9c3a0" stroke="#212529" stroke-width="1.5" stroke-dasharray="2 2"/>
+            {{/shabby}}
+            {{#plaster}}
+            <rect x="68" y="97" width="24" height="8" rx="3" transform="rotate(35 80 101)" fill="#f1d3a6" stroke="#212529" stroke-width="1.5"/>
+            <rect x="68" y="97" width="24" height="8" rx="3" transform="rotate(-35 80 101)" fill="#f1d3a6" stroke="#212529" stroke-width="1.5"/>
+            {{/plaster}}
+            {{#blush}}
+            <ellipse cx="56" cy="86" rx="6" ry="3.5" fill="#f29aa8"/>
+            <ellipse cx="104" cy="86" rx="6" ry="3.5" fill="#f29aa8"/>
+            {{/blush}}
+            <g fill="none" stroke="#212529" stroke-width="2.5" stroke-linecap="round">
+                {{#eyesopen}}
+                <circle cx="66" cy="74" r="5" fill="#212529" stroke="none"/>
+                <circle cx="94" cy="74" r="5" fill="#212529" stroke="none"/>
+                <circle cx="67.5" cy="72.5" r="1.5" fill="#ffffff" stroke="none"/>
+                <circle cx="95.5" cy="72.5" r="1.5" fill="#ffffff" stroke="none"/>
+                {{/eyesopen}}
+                {{#eyeshappy}}
+                <path d="M60 76 q6 -8 12 0 M88 76 q6 -8 12 0"/>
+                {{/eyeshappy}}
+                {{#eyessad}}
+                <circle cx="66" cy="75" r="4.5" fill="#212529" stroke="none"/>
+                <circle cx="94" cy="75" r="4.5" fill="#212529" stroke="none"/>
+                <path d="M59 66 L71 62 M101 66 L89 62"/>
+                {{/eyessad}}
+                {{#eyesangry}}
+                <circle cx="66" cy="75" r="4.5" fill="#212529" stroke="none"/>
+                <circle cx="94" cy="75" r="4.5" fill="#212529" stroke="none"/>
+                <path d="M59 62 L71 67 M101 62 L89 67"/>
+                {{/eyesangry}}
+                {{#eyesclosed}}
+                <path d="M60 74 q6 5 12 0 M88 74 q6 5 12 0"/>
+                {{/eyesclosed}}
+                {{#eyeshalf}}
+                <path d="M60 74 h12 M88 74 h12"/>
+                <path d="M61 74 a5 5 0 0 0 10 0 z M89 74 a5 5 0 0 0 10 0 z" fill="#212529" stroke="none"/>
+                {{/eyeshalf}}
+                {{#eyesdizzy}}
+                <path d="M61 69 l10 10 M71 69 l-10 10 M89 69 l10 10 M99 69 l-10 10"/>
+                {{/eyesdizzy}}
+                {{#mouthsmile}}
+                <path d="M70 92 q10 10 20 0"/>
+                {{/mouthsmile}}
+                {{#mouthfrown}}
+                <path d="M70 98 q10 -8 20 0"/>
+                {{/mouthfrown}}
+                {{#mouthflat}}
+                <path d="M72 95 h16"/>
+                {{/mouthflat}}
+                {{#mouthopen}}
+                <ellipse cx="80" cy="95" rx="5" ry="6" fill="#212529" stroke="none"/>
+                {{/mouthopen}}
+                {{#mouthwavy}}
+                <path d="M68 95 q3 -4 6 0 t6 0 t6 0 t6 0"/>
+                {{/mouthwavy}}
+            </g>
+            {{#rednose}}
+            <circle cx="80" cy="84" r="4" fill="#e03131"/>
+            {{/rednose}}
+            {{#thermometer}}
+            <line x1="84" y1="96" x2="106" y2="106" stroke="#adb5bd" stroke-width="3" stroke-linecap="round"/>
+            <circle cx="107" cy="106.5" r="3" fill="#e03131"/>
+            {{/thermometer}}
+            {{#bowtie}}
+            <path d="M68 108 l12 6 l-12 6 z M92 108 l-12 6 l12 6 z" fill="#4263eb" stroke="#212529" stroke-width="1.5" stroke-linejoin="round"/>
+            <circle cx="80" cy="114" r="3" fill="#4263eb" stroke="#212529" stroke-width="1.5"/>
+            {{/bowtie}}
+            {{#scarf}}
+            <path d="M42 100 Q80 114 118 100 L118 110 Q80 124 42 110 Z" fill="#e03131" stroke="#212529" stroke-width="2"/>
+            <path d="M100 112 l4 16 l10 -2 l-4 -16 z" fill="#e03131" stroke="#212529" stroke-width="2"/>
+            {{/scarf}}
+            {{#hat}}
+            <g class="sp-hat">
+                <path d="M66 50 L80 14 L94 50 Z" fill="#f59f00" stroke="#212529" stroke-width="2" stroke-linejoin="round"/>
+                <path d="M74 34 h12 M70 44 h20" stroke="#ffffff" stroke-width="3"/>
+                <circle cx="80" cy="13" r="4" fill="#e64980" stroke="#212529" stroke-width="1.5"/>
+            </g>
+            {{/hat}}
+            {{#stars}}
+            <g class="sp-stars" fill="#fcc419" stroke="#212529" stroke-width="1">
+                <path d="M58 28 l1.8 4.2 l4.2 1.8 l-4.2 1.8 l-1.8 4.2 l-1.8 -4.2 l-4.2 -1.8 l4.2 -1.8 z"/>
+                <path d="M80 18 l1.8 4.2 l4.2 1.8 l-4.2 1.8 l-1.8 4.2 l-1.8 -4.2 l-4.2 -1.8 l4.2 -1.8 z"/>
+                <path d="M102 28 l1.8 4.2 l4.2 1.8 l-4.2 1.8 l-1.8 4.2 l-1.8 -4.2 l-4.2 -1.8 l4.2 -1.8 z"/>
+            </g>
+            {{/stars}}
+            {{#fleas}}
+            <g fill="#212529" stroke="#212529" stroke-width="1">
+                <g class="sp-flea"><circle cx="54" cy="70" r="2.2"/><path d="M52 72 l-2 2 M56 72 l2 2"/></g>
+                <g class="sp-flea"><circle cx="106" cy="92" r="2.2"/><path d="M104 94 l-2 2 M108 94 l2 2"/></g>
+                <g class="sp-flea"><circle cx="70" cy="110" r="2.2"/><path d="M68 112 l-2 2 M72 112 l2 2"/></g>
+                <g class="sp-flea"><circle cx="98" cy="58" r="2.2"/><path d="M96 60 l-2 2 M100 60 l2 2"/></g>
+            </g>
+            {{/fleas}}
+        </g>
+        {{#bed}}
+        <path d="M14 110 Q80 100 146 110 L146 134 L14 134 Z" fill="#74c0fc" stroke="#212529" stroke-width="2"/>
+        <path d="M14 121 Q80 111 146 121" fill="none" stroke="#ffffff" stroke-width="3"/>
+        {{/bed}}
+        {{#shell}}
+        <path d="M40 126 L40 116 l8 -8 l8 8 l8 -8 l8 8 l8 -8 l8 8 l8 -8 l8 8 l8 -8 l8 8 L120 126 Z" fill="#fff8e1" stroke="#212529" stroke-width="2" stroke-linejoin="round"/>
+        {{/shell}}
+    </g>
+    {{#zzz}}
+    <g class="sp-zzz" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round">
+        <path d="M116 44 h8 l-8 8 h8"/>
+        <path d="M130 28 h11 l-11 11 h11"/>
+    </g>
+    {{/zzz}}
+</svg>

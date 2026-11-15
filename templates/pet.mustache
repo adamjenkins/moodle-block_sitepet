@@ -1,0 +1,107 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template block_sitepet/pet
+
+    The site pet: picture, status, the list of problems (opened by clicking the pet),
+    indicators for the other conditions, growth and recent days.
+
+    Context variables required for this template:
+    * condition - main condition (CSS hook)
+    * statustext - one-line status
+    * skinhtml - the rendered skin (block_sitepet/skins/*)
+    * hasproblems, problemcount, problems - list of {text, url, severitylabel, badgeclass, conditionlabel}
+    * hasindicators, indicators - list of {label}
+    * stagetext, streak, feedstoday, checkedtext
+    * hasrecent, recent - list of {healthy, text}
+
+    Example context (json):
+    {
+        "condition": "hungry",
+        "statustext": "Byte is hungry.",
+        "skinhtml": "<svg viewBox=\"0 0 160 140\" role=\"img\" aria-label=\"Byte\"></svg>",
+        "hasproblems": true,
+        "problemcount": 2,
+        "problems": [
+            {"text": "Cron last ran 25 mins ago", "url": "https://example.com/admin/tool/task/scheduledtasks.php",
+             "severitylabel": "Moderate", "badgeclass": "text-bg-warning", "conditionlabel": "Hungry"},
+            {"text": "1 plugin update available", "url": "https://example.com/admin/plugins.php?updatesonly=1",
+             "severitylabel": "Minor", "badgeclass": "text-bg-secondary", "conditionlabel": "Fleas"}
+        ],
+        "hasindicators": true,
+        "indicators": [{"label": "Fleas"}],
+        "stagetext": "Youngster",
+        "streak": 2,
+        "feedstoday": 120,
+        "checkedtext": "Last check-up 3 mins ago",
+        "hasrecent": true,
+        "recent": [{"healthy": true, "text": "13/11: healthy"}, {"healthy": false, "text": "14/11: unwell"}]
+    }
+}}
+<div class="block_sitepet-wrap block_sitepet--{{condition}}" data-region="block_sitepet" data-condition="{{condition}}">
+    {{#hasproblems}}
+    <details class="block_sitepet-details">
+        <summary class="block_sitepet-summary">
+            <span class="block_sitepet-figure">{{{skinhtml}}}</span>
+            <span class="block_sitepet-status">{{statustext}}</span>
+            <span class="block_sitepet-toggle small text-body-secondary">{{#str}} showproblems, block_sitepet, {{problemcount}} {{/str}}</span>
+        </summary>
+        <ul class="block_sitepet-problems list-unstyled mb-2">
+            {{#problems}}
+            <li class="block_sitepet-problem mb-1">
+                <span class="badge {{badgeclass}}">{{severitylabel}}</span>
+                <span class="visually-hidden">{{conditionlabel}}:</span>
+                <a href="{{url}}">{{text}}</a>
+            </li>
+            {{/problems}}
+        </ul>
+    </details>
+    {{/hasproblems}}
+    {{^hasproblems}}
+    <div class="block_sitepet-summary">
+        <span class="block_sitepet-figure">{{{skinhtml}}}</span>
+        <span class="block_sitepet-status">{{statustext}}</span>
+    </div>
+    {{/hasproblems}}
+    {{#hasindicators}}
+    <p class="block_sitepet-indicators mb-2">
+        <span class="small">{{#str}} alsosuffering, block_sitepet {{/str}}</span>
+        {{#indicators}}
+        <span class="badge text-bg-light border">{{label}}</span>
+        {{/indicators}}
+    </p>
+    {{/hasindicators}}
+    <dl class="block_sitepet-stats small row mb-1">
+        <dt class="col-6 fw-normal">{{#str}} stage, block_sitepet {{/str}}</dt>
+        <dd class="col-6 mb-0">{{stagetext}}</dd>
+        <dt class="col-6 fw-normal">{{#str}} streak, block_sitepet {{/str}}</dt>
+        <dd class="col-6 mb-0">{{#str}} streakdays, block_sitepet, {{streak}} {{/str}}</dd>
+        <dt class="col-6 fw-normal">{{#str}} feedstoday, block_sitepet {{/str}}</dt>
+        <dd class="col-6 mb-0">{{feedstoday}}</dd>
+    </dl>
+    {{#hasrecent}}
+    <div class="block_sitepet-recent mb-1">
+        <span class="small">{{#str}} recentdays, block_sitepet {{/str}}</span>
+        <ul class="block_sitepet-days list-unstyled d-flex flex-wrap mb-0">
+            {{#recent}}
+            <li class="block_sitepet-day {{#healthy}}block_sitepet-day--healthy{{/healthy}}{{^healthy}}block_sitepet-day--unwell{{/healthy}}" title="{{text}}"><span class="visually-hidden">{{text}}</span></li>
+            {{/recent}}
+        </ul>
+    </div>
+    {{/hasrecent}}
+    <p class="small text-body-secondary mb-0">{{checkedtext}}</p>
+</div>

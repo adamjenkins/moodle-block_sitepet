@@ -1,0 +1,184 @@
+.block_sitepet-wrap {
+    --sitepet-body: #8ce99a;
+    --sitepet-healthy: #2f9e44;
+    --sitepet-unwell: #c92a2a;
+}
+
+.block_sitepet--happy {
+    --sitepet-body: #8ce99a;
+}
+
+.block_sitepet--waiting {
+    --sitepet-body: #a5d8ff;
+}
+
+.block_sitepet--hungry {
+    --sitepet-body: #ffe066;
+}
+
+.block_sitepet--starving {
+    --sitepet-body: #d8d2b8;
+}
+
+.block_sitepet--bedridden {
+    --sitepet-body: #c0d890;
+}
+
+.block_sitepet--cold {
+    --sitepet-body: #a5c8ec;
+}
+
+.block_sitepet--tummyache {
+    --sitepet-body: #ffc078;
+}
+
+.block_sitepet--dizzy {
+    --sitepet-body: #d0bfff;
+}
+
+.block_sitepet--grumpy {
+    --sitepet-body: #ffa8a8;
+}
+
+.block_sitepet--fleas {
+    --sitepet-body: #e9d8a6;
+}
+
+.block_sitepet--sluggish {
+    --sitepet-body: #c5b8d8;
+}
+
+.block_sitepet--tired {
+    --sitepet-body: #b6c2d2;
+}
+
+.block_sitepet-summary {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    margin-bottom: .5rem;
+}
+
+summary.block_sitepet-summary {
+    cursor: pointer;
+    list-style: none;
+}
+
+summary.block_sitepet-summary::-webkit-details-marker {
+    display: none;
+}
+
+.block_sitepet-pet {
+    max-width: 100%;
+    height: auto;
+    color: var(--bs-body-color, #212529);
+}
+
+.block_sitepet-pet .sp-body {
+    fill: var(--sitepet-body);
+    stroke: #212529;
+    stroke-width: 2.5;
+    stroke-linejoin: round;
+}
+
+.block_sitepet-status {
+    font-weight: bold;
+}
+
+.block_sitepet-details[open] .block_sitepet-toggle {
+    text-decoration: underline;
+}
+
+.block_sitepet-days {
+    gap: 4px;
+}
+
+.block_sitepet-day {
+    width: 12px;
+    height: 12px;
+}
+
+.block_sitepet-day--healthy {
+    border-radius: 50%;
+    background: var(--sitepet-healthy);
+}
+
+.block_sitepet-day--unwell {
+    border: 2px solid var(--sitepet-unwell);
+    background: transparent;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .block_sitepet-pet .sp-bob {
+        animation: block_sitepet-bob 3s ease-in-out infinite;
+    }
+
+    .block_sitepet--happy .block_sitepet-pet .sp-bob {
+        animation-duration: 1.4s;
+    }
+
+    .block_sitepet--bedridden .block_sitepet-pet .sp-bob,
+    .block_sitepet--sluggish .block_sitepet-pet .sp-bob {
+        animation-duration: 6s;
+    }
+
+    .block_sitepet-pet .sp-stars {
+        transform-box: fill-box;
+        transform-origin: center;
+        animation: block_sitepet-spin 3s linear infinite;
+    }
+
+    .block_sitepet-pet .sp-flea {
+        transform-box: fill-box;
+        animation: block_sitepet-hop .7s ease-in-out infinite alternate;
+    }
+
+    .block_sitepet-pet .sp-flea:nth-child(2n) {
+        animation-delay: .35s;
+    }
+
+    .block_sitepet-pet .sp-zzz {
+        animation: block_sitepet-float 3s ease-in-out infinite;
+    }
+}
+
+@keyframes block_sitepet-bob {
+    0%,
+    100% {
+        transform: translateY(0);
+    }
+    50% {
+        transform: translateY(-3px);
+    }
+}
+
+@keyframes block_sitepet-spin {
+    from {
+        transform: rotate(0deg);
+    }
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+@keyframes block_sitepet-hop {
+    from {
+        transform: translateY(0);
+    }
+    to {
+        transform: translateY(-4px);
+    }
+}
+
+@keyframes block_sitepet-float {
+    0%,
+    100% {
+        opacity: .4;
+        transform: translateY(2px);
+    }
+    50% {
+        opacity: 1;
+        transform: translateY(-2px);
+    }
+}

@@ -1,0 +1,184 @@
+<?php
+// This file is part of Moodle - http://moodle.org/
+//
+// Moodle is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Moodle is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+
+namespace block_sitepet\output;
+
+use block_sitepet\local\health;
+use block_sitepet\local\notifier;
+use block_sitepet\local\state;
+
+/**
+ * The pet as shown in the block.
+ *
+ * @package    block_sitepet
+ * @copyright  2026 Adam Jenkins <adam@wisecat.net>
+ * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
+class pet implements \renderable, \templatable {
+    /** @var array How each condition looks: eyes, mouth, body shape and extras. */
+    const LOOKS = [
+        'happy' => ['eyes' => 'happy', 'mouth' => 'smile', 'body' => 'normal', 'extras' => ['hat', 'blush']],
+        'waiting' => ['eyes' => 'open', 'mouth' => 'flat', 'body' => 'normal', 'extras' => []],
+        'hungry' => ['eyes' => 'sad', 'mouth' => 'open', 'body' => 'normal', 'extras' => ['bowl']],
+        'starving' => ['eyes' => 'sad', 'mouth' => 'open', 'body' => 'thin', 'extras' => ['bowl']],
+        'bedridden' => ['eyes' => 'closed', 'mouth' => 'frown', 'body' => 'normal', 'extras' => ['bed', 'thermometer']],
+        'cold' => ['eyes' => 'sad', 'mouth' => 'flat', 'body' => 'normal', 'extras' => ['scarf', 'rednose']],
+        'tummyache' => ['eyes' => 'closed', 'mouth' => 'wavy', 'body' => 'normal', 'extras' => ['plaster']],
+        'dizzy' => ['eyes' => 'dizzy', 'mouth' => 'wavy', 'body' => 'normal', 'extras' => ['stars']],
+        'grumpy' => ['eyes' => 'angry', 'mouth' => 'frown', 'body' => 'normal', 'extras' => ['shabby']],
+        'fleas' => ['eyes' => 'open', 'mouth' => 'wavy', 'body' => 'normal', 'extras' => ['fleas']],
+        'sluggish' => ['eyes' => 'half', 'mouth' => 'flat', 'body' => 'wide', 'extras' => []],
+        'tired' => ['eyes' => 'half', 'mouth' => 'open', 'body' => 'normal', 'extras' => ['zzz']],
+    ];
+
+    /** @var string[] Badge class per severity. */
+    const BADGES = [1 => 'text-bg-secondary', 2 => 'text-bg-info', 3 => 'text-bg-warning', 4 => 'text-bg-danger'];
+
+    /** @var \stdClass stored state */
+    protected $state;
+
+    /** @var array[] problems recomputed for this render (cron, debugging) */
+    protected $live;
+
+    /** @var int render time */
+    protected $now;
+
+    /**
+     * Constructor.
+     *
+     * @param \stdClass $state stored state
+     * @param array[] $live live problems (they replace stored ones from the same source)
+     * @param int $now render time
+     */
+    public function __construct(\stdClass $state, array $live, int $now) {
+        $this->state = $state;
+        $this->live = $live;
+        $this->now = $now;
+    }
+
+    /**
+     * The skin template to draw the pet with (templates/skins/<skin>.mustache).
+     *
+     * @return string
+     */
+    public function get_skin(): string {
+        $skin = clean_param((string)get_config('block_sitepet', 'skin'), PARAM_ALPHANUMEXT);
+        return $skin === '' ? 'default' : $skin;
+    }
+
+    /**
+     * Current problems: stored ones, with the live sources replaced by their fresh values.
+     *
+     * @return array[]
+     */
+    public function get_problems(): array {
+        $inputs = health::enabled_inputs();
+        $problems = [];
+        foreach ($this->state->problems as $problem) {
+            if (in_array($problem['source'], ['cron', 'debugging']) || !in_array($problem['input'] ?? '', $inputs)) {
+                continue;
+            }
+            $problems[] = $problem;
+        }
+        return health::sort(array_merge($problems, $this->live));
+    }
+
+    /**
+     * Template data.
+     *
+     * @param \renderer_base $output renderer
+     * @return \stdClass
+     */
+    public function export_for_template(\renderer_base $output) {
+        $problems = $this->get_problems();
+        [$condition, $severity, $others] = health::summarise($problems);
+        if ($condition === null) {
+            $condition = $this->state->timechecked ? 'happy' : 'waiting';
+        }
+        $name = notifier::pet_name();
+        $stage = (int)$this->state->stage;
+
+        $list = [];
+        foreach ($problems as $problem) {
+            $list[] = [
+                'text' => notifier::problem_text($problem),
+                'severity' => (int)$problem['severity'],
+                'severitylabel' => get_string('severity_' . (int)$problem['severity'], 'block_sitepet'),
+                'badgeclass' => self::BADGES[(int)$problem['severity']] ?? 'text-bg-secondary',
+                'conditionlabel' => get_string('cond_' . $problem['condition'], 'block_sitepet'),
+                'url' => (new \moodle_url($problem['url']))->out(false),
+            ];
+        }
+
+        $indicators = [];
+        foreach ($others as $other) {
+            $indicators[] = ['condition' => $other, 'label' => get_string('cond_' . $other, 'block_sitepet')];
+        }
+
+        $recent = [];
+        $tz = \core_date::get_server_timezone_object();
+        foreach ($this->state->recent as $day) {
+            $date = \DateTimeImmutable::createFromFormat('!Ymd', (string)$day['day'], $tz);
+            if (!$date) {
+                continue;
+            }
+            $label = userdate($date->getTimestamp() + 12 * HOURSECS, get_string('strftimedateshort', 'langconfig'));
+            $recent[] = [
+                'healthy' => !empty($day['healthy']),
+                'text' => get_string(!empty($day['healthy']) ? 'dayhealthy' : 'dayunwell', 'block_sitepet', $label),
+            ];
+        }
+
+        $look = self::LOOKS[$condition];
+        $skin = [
+            'condition' => $condition,
+            'scale' => (string)(0.7 + 0.1 * ($stage - 1)),
+            'eyes' . $look['eyes'] => true,
+            'mouth' . $look['mouth'] => true,
+            'body' . $look['body'] => true,
+            'shell' => $stage === 1,
+            'ears' => $stage >= 2,
+            'tail' => $stage >= 3,
+            'bowtie' => $stage >= 4,
+        ];
+        foreach ($look['extras'] as $extra) {
+            $skin[$extra] = true;
+        }
+
+        return (object)[
+            'domid' => \html_writer::random_id('block_sitepet'),
+            'condition' => $condition,
+            'severity' => $severity,
+            'name' => $name,
+            'statustext' => get_string('status_' . $condition, 'block_sitepet', $name),
+            'alttext' => get_string('alt_' . $condition, 'block_sitepet', $name),
+            'skin' => $skin,
+            'hasproblems' => !empty($list),
+            'problemcount' => count($list),
+            'problems' => $list,
+            'hasindicators' => !empty($indicators),
+            'indicators' => $indicators,
+            'stagetext' => get_string('stage_' . $stage, 'block_sitepet'),
+            'streak' => (int)$this->state->streak,
+            'feedstoday' => (int)$this->state->feedstoday,
+            'checkedtext' => $this->state->timechecked ?
+                get_string('lastcheckup', 'block_sitepet', format_time($this->now - (int)$this->state->timechecked)) :
+                get_string('nocheckupyet', 'block_sitepet'),
+            'hasrecent' => !empty($recent),
+            'recent' => $recent,
+        ];
+    }
+}
