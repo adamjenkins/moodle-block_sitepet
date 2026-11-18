@@ -51,7 +51,7 @@ class health {
     /** @var string[] Conditions, in tie-break order (first wins at equal severity). */
     const CONDITIONS = [
         'starving', 'bedridden', 'hungry', 'tummyache', 'cold', 'dizzy',
-        'grumpy', 'sluggish', 'tired', 'fleas',
+        'grumpy', 'sluggish', 'tired', 'fleas', 'sad', 'excited',
     ];
 
     /** @var string[] Input groups an admin can switch on and off. */
@@ -59,6 +59,13 @@ class health {
 
     /** @var string[] Check API refs this class replaces with its own direct checks. */
     const DIRECT_REFS = ['tool_task_cronrunning', 'core_debugging'];
+
+    /**
+     * @var string[] Security checks ignored until an admin says otherwise. Each warns on any normal site, so it would keep
+     * the pet ill for ever: core_riskxss whenever any user holds an XSS-risk capability (every editing teacher does),
+     * core_riskbackup whenever any role besides admin may back up user data, core_riskadmin lists the administrators.
+     */
+    const DEFAULT_IGNORED = ['core_riskadmin', 'core_riskbackup', 'core_riskxss'];
 
     /** @var callable|null Returns check results, see default_check_results(). */
     protected $checkprovider;
@@ -89,6 +96,36 @@ class health {
         }
         $keys = array_filter(array_map('trim', explode(',', (string)$raw)));
         return array_values(array_intersect(self::INPUTS, $keys));
+    }
+
+    /**
+     * The checks ignored by default for one check type.
+     *
+     * @param string $type check type (security, status, performance)
+     * @return string[] check refs
+     */
+    public static function default_ignored(string $type): array {
+        return $type === 'security' ? self::DEFAULT_IGNORED : [];
+    }
+
+    /**
+     * The checks an admin has chosen to ignore (settings ignoredsecurity, ignoredstatus, ignoredperformance),
+     * with the defaults for a type whose setting was never saved.
+     *
+     * @return string[] check refs
+     */
+    public static function ignored_checks(): array {
+        $ignored = [];
+        foreach (manager::TYPES as $type) {
+            $raw = get_config('block_sitepet', 'ignored' . $type);
+            if ($raw === false || $raw === null) {
+                $refs = self::default_ignored($type);
+            } else {
+                $refs = array_filter(array_map('trim', explode(',', (string)$raw)));
+            }
+            $ignored = array_merge($ignored, $refs);
+        }
+        return array_values(array_unique($ignored));
     }
 
     /**
@@ -208,7 +245,8 @@ class health {
     }
 
     /**
-     * Grumpy when a core upgrade is pending or a newer Moodle release is available.
+     * Grumpy when a core upgrade is pending; excited, sad, grumpy or a cold when newer point releases are out on the
+     * site's Moodle branch (see core_update_problem()).
      *
      * @return array[] problems
      */
@@ -228,33 +266,128 @@ class health {
                 'minmaturity' => $CFG->updateminmaturity ?? MATURITY_STABLE,
                 'notifybuilds' => !empty($CFG->updatenotifybuilds),
             ]);
-            if ($problem = self::core_update_problem($updates ?: [])) {
-                $problems[] = $problem;
+            $current = (float)$CFG->version;
+            $branch = self::same_branch($updates ?: [], $current);
+            if ($branch) {
+                $newest = end($branch);
+                $firstseen = self::release_first_seen(
+                    (int)floor((float)$newest->version),
+                    $this->now,
+                    (float)$newest->version
+                );
+                if ($problem = self::core_update_problem($branch, $current, $this->now, $firstseen)) {
+                    $problems[] = $problem;
+                }
             }
         }
         return $problems;
     }
 
     /**
-     * Grumpy when the update checker knows of a newer Moodle release.
+     * The updates that belong to the site's own Moodle branch.
+     *
+     * Core version numbers start with the branch's branching date (YYYYMMDD, fixed for the whole branch), so an
+     * update belongs to the site's branch when that prefix matches.
+     *
+     * @param \core\update\info[] $updates core updates
+     * @param float $currentversion the site's core $version
+     * @return \core\update\info[] updates on the same branch, in the given order
+     */
+    public static function same_branch(array $updates, float $currentversion): array {
+        $branchdate = (int)floor($currentversion / 100);
+        return array_values(array_filter($updates, function ($update) use ($branchdate) {
+            return isset($update->version) && (int)floor((float)$update->version / 100) === $branchdate;
+        }));
+    }
+
+    /**
+     * When the pet first noticed a point release (YYYYMMDDRR), remembered in the plugin config.
+     *
+     * A different point release than the remembered one starts the count again from $now.
+     *
+     * The full version is kept too, so story::track_update() can tell when the site has installed it.
+     *
+     * @param int $point the release's version without the build decimals
+     * @param int $now current time
+     * @param float $version the full version seen (with build decimals)
+     * @return int timestamp the pet first saw it
+     */
+    public static function release_first_seen(int $point, int $now, float $version = 0.0): int {
+        $seen = json_decode((string)get_config('block_sitepet', 'releaseseen'), true);
+        if (is_array($seen) && (int)($seen['point'] ?? 0) === $point && !empty($seen['time'])) {
+            return (int)$seen['time'];
+        }
+        $record = ['point' => $point, 'version' => $version ?: (float)$point, 'time' => $now];
+        set_config('releaseseen', json_encode($record), 'block_sitepet');
+        return $now;
+    }
+
+    /**
+     * How the pet feels about newer releases on the site's own Moodle branch.
+     *
+     * One point release behind (or only a newer weekly build): excited for the first week after the pet first saw it
+     * ("update time!"), then sad that nobody updated. Two behind is grumpy, three or more is a cold.
+     * A new major version (5.3 while the site runs the latest 5.2.x) is not a problem: the site still has every fix
+     * for the branch it is on.
      *
      * @param \core\update\info[] $updates core updates from the update checker's cached data
-     * @return array|null problem naming the newest release
+     * @param float|null $currentversion the site's core $version; defaults to $CFG->version
+     * @param int|null $now current time; defaults to time()
+     * @param int|null $firstseen when the pet first saw the newest release; defaults to $now (just seen)
+     * @return array|null problem naming the newest release on the same branch
      */
-    public static function core_update_problem(array $updates): ?array {
+    public static function core_update_problem(
+        array $updates,
+        ?float $currentversion = null,
+        ?int $now = null,
+        ?int $firstseen = null
+    ): ?array {
+        global $CFG;
+        $currentversion = $currentversion ?? (float)$CFG->version;
+        $updates = self::same_branch($updates, $currentversion);
         if (empty($updates)) {
             return null;
         }
+        $now = $now ?? time();
+        $firstseen = $firstseen ?? $now;
         $newest = end($updates);
-        return [
-            'condition' => 'grumpy',
-            'severity' => self::SEV_MODERATE,
-            'source' => 'upgrades',
-            'input' => 'upgrades',
-            'stringid' => 'coreupdate',
-            'a' => (string)($newest->release ?? $newest->version ?? ''),
-            'url' => '/admin/index.php',
-        ];
+        $release = (string)($newest->release ?? $newest->version ?? '');
+        $behind = self::point_releases_behind($updates, $currentversion);
+        $problem = ['source' => 'upgrades', 'input' => 'upgrades', 'url' => '/admin/index.php'];
+        if ($behind <= 1) {
+            // One point release behind, or only a newer weekly build of the same release.
+            $waited = max(0, $now - $firstseen);
+            if ($waited < WEEKSECS) {
+                return $problem + ['condition' => 'excited', 'severity' => self::SEV_MINOR,
+                    'stringid' => 'coreupdate', 'a' => $release];
+            }
+            return $problem + ['condition' => 'sad', 'severity' => self::SEV_MINOR, 'stringid' => 'coreupdatewaiting',
+                'a' => ['release' => $release, 'days' => (int)floor($waited / DAYSECS)]];
+        }
+        $a = ['release' => $release, 'behind' => $behind];
+        if ($behind === 2) {
+            return $problem + ['condition' => 'grumpy', 'severity' => self::SEV_MODERATE, 'stringid' => 'corebehind', 'a' => $a];
+        }
+        return $problem + ['condition' => 'cold', 'severity' => self::SEV_SERIOUS, 'stringid' => 'corebehind', 'a' => $a];
+    }
+
+    /**
+     * How many point releases the site is behind the newest update on its branch.
+     *
+     * The two digits before the decimal point of a core $version count the branch's point releases
+     * (YYYYMMDDRR.XX: 2026042005.00 is 5.2.5); a weekly build only raises the decimals.
+     *
+     * @param \core\update\info[] $updates updates on the site's branch
+     * @param float $currentversion the site's core $version
+     * @return int point releases behind (0 when only newer weekly builds exist)
+     */
+    public static function point_releases_behind(array $updates, float $currentversion): int {
+        $current = (int)floor($currentversion) % 100;
+        $behind = 0;
+        foreach ($updates as $update) {
+            $behind = max($behind, (int)floor((float)$update->version) % 100 - $current);
+        }
+        return $behind;
     }
 
     /**
@@ -332,8 +465,12 @@ class health {
      */
     protected function check_problems(array $inputs): array {
         $results = $this->checkprovider ? call_user_func($this->checkprovider) : self::default_check_results();
+        $ignored = self::ignored_checks();
         $problems = [];
         foreach ($results as $check) {
+            if (in_array($check['ref'], $ignored)) {
+                continue;
+            }
             $mapped = self::map_check($check['type'], $check['ref'], $check['status']);
             if (!$mapped || !in_array($mapped['input'], $inputs)) {
                 continue;

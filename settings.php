@@ -52,6 +52,15 @@ if ($ADMIN->fulltree) {
         $choices
     ));
 
+    $settings->add(new admin_setting_heading(
+        'block_sitepet/ignoredheading',
+        new lang_string('ignoredheading', 'block_sitepet'),
+        new lang_string('ignoredheading_desc', 'block_sitepet')
+    ));
+    foreach (['security', 'status', 'performance'] as $checktype) {
+        $settings->add(new \block_sitepet\admin\setting_ignoredchecks($checktype));
+    }
+
     $settings->add(new admin_setting_configduration(
         'block_sitepet/checkinterval',
         new lang_string('checkinterval', 'block_sitepet'),
@@ -143,5 +152,30 @@ if ($ADMIN->fulltree) {
         new lang_string('notifythrottle_desc', 'block_sitepet'),
         DAYSECS,
         HOURSECS
+    ));
+
+    $settings->add(new admin_setting_configcheckbox(
+        'block_sitepet/diary',
+        new lang_string('diary', 'block_sitepet'),
+        new lang_string('diary_desc', 'block_sitepet'),
+        1
+    ));
+
+    $settings->add(new admin_setting_heading(
+        'block_sitepet/personalityheading',
+        new lang_string('personalityheading', 'block_sitepet'),
+        ''
+    ));
+
+    $settings->add(new admin_setting_configselect(
+        'block_sitepet/hemisphere',
+        new lang_string('hemisphere', 'block_sitepet'),
+        new lang_string('hemisphere_desc', 'block_sitepet'),
+        'north',
+        [
+            'north' => new lang_string('hemisphere_north', 'block_sitepet'),
+            'south' => new lang_string('hemisphere_south', 'block_sitepet'),
+            'none' => new lang_string('hemisphere_none', 'block_sitepet'),
+        ]
     ));
 }

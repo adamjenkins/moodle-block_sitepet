@@ -171,6 +171,7 @@ final class health_test extends \advanced_testcase {
         $this->assertNull(health::map_check('security', 'core_embed', result::OK));
         $this->assertNull(health::map_check('security', 'core_embed', result::INFO));
         $this->assertNull(health::map_check('performance', 'core_cachejs', result::NA));
+
         // Cron and debugging have their own direct checks.
         $this->assertNull(health::map_check('status', 'tool_task_cronrunning', result::CRITICAL));
         $this->assertNull(health::map_check('performance', 'core_debugging', result::WARNING));
@@ -188,21 +189,74 @@ final class health_test extends \advanced_testcase {
 
         $health = new health($this->provider([
             'core_passwordpolicy' => ['security', result::WARNING],
-            'core_riskxss' => ['security', result::CRITICAL],
+            'core_embed' => ['security', result::CRITICAL],
+            'core_riskxss' => ['security', result::WARNING],
+            'core_riskbackup' => ['security', result::WARNING],
             'core_cachejs' => ['performance', result::WARNING],
         ]), $now);
         $problems = $health->evaluate();
 
+        // RISK_XSS and backup of user data are ignored by default, so they add no problem.
         $this->assertCount(4, $problems);
+        $this->assertNotContains('core_riskbackup', array_column($problems, 'source'));
         [$main, $severity, $others] = health::summarise($problems);
         $this->assertSame('bedridden', $main);
         $this->assertSame(health::SEV_CRITICAL, $severity);
         $this->assertSame(['cold', 'dizzy', 'tired'], $others);
 
         $sorted = health::sort($problems);
-        $this->assertSame('core_riskxss', $sorted[0]['source']);
-        $this->assertSame('/report/security/index.php?detail=core_riskxss', $sorted[0]['url']);
+        $this->assertSame('core_embed', $sorted[0]['source']);
+        $this->assertSame('/report/security/index.php?detail=core_embed', $sorted[0]['url']);
+        $this->assertNotContains('core_riskxss', array_column($problems, 'source'));
         $this->assertSame('tired', end($sorted)['condition']);
+    }
+
+    /**
+     * Ignored checks: the defaults until a report's setting is saved, then exactly what the admin ticked.
+     */
+    public function test_ignored_checks(): void {
+        $this->resetAfterTest();
+        $now = time();
+        $this->make_healthy($now);
+        $provider = $this->provider([
+            'core_riskbackup' => ['security', result::WARNING],
+            'core_embed' => ['security', result::WARNING],
+            'core_cachejs' => ['performance', result::WARNING],
+        ]);
+
+        $this->assertEqualsCanonicalizing(health::DEFAULT_IGNORED, health::ignored_checks());
+        $problems = (new health($provider, $now))->evaluate();
+        $this->assertEqualsCanonicalizing(['core_embed', 'core_cachejs'], array_column($problems, 'source'));
+
+        // Saving the security list with nothing ticked counts every security check again.
+        set_config('ignoredsecurity', '', 'block_sitepet');
+        set_config('ignoredperformance', 'core_cachejs', 'block_sitepet');
+        $this->assertSame(['core_cachejs'], health::ignored_checks());
+        $problems = (new health($provider, $now))->evaluate();
+        $this->assertEqualsCanonicalizing(['core_riskbackup', 'core_embed'], array_column($problems, 'source'));
+    }
+
+    /**
+     * The setting lists each report's checks (without the ones the pet checks directly) in a collapsible section.
+     */
+    public function test_ignored_checks_setting(): void {
+        global $CFG;
+        $this->resetAfterTest();
+        require_once($CFG->libdir . '/adminlib.php');
+
+        $choices = \block_sitepet\admin\setting_ignoredchecks::check_choices('security');
+        $this->assertArrayHasKey('core_riskbackup', $choices);
+        $this->assertArrayNotHasKey('core_debugging', \block_sitepet\admin\setting_ignoredchecks::check_choices('performance'));
+
+        $setting = new \block_sitepet\admin\setting_ignoredchecks('security');
+        $this->assertSame(array_fill_keys(health::DEFAULT_IGNORED, 1), $setting->get_defaultsetting());
+        $html = $setting->output_html(array_fill_keys(health::DEFAULT_IGNORED, 1));
+        $this->assertStringStartsWith('<details class="block_sitepet-ignoredchecks mb-3">', $html);
+        $this->assertStringContainsString('Security checks: 3 of ' . count($choices) . ' ignored', $html);
+        $this->assertStringContainsString('Backup of user data', $html);
+        // Never saved: the form shows the defaults ticked, as the pet uses them.
+        $this->assertStringContainsString('Security checks: 3 of', $setting->output_html(null));
+        $this->assertStringContainsString('Security checks: 0 of', $setting->output_html([]));
     }
 
     /**
@@ -246,18 +300,93 @@ final class health_test extends \advanced_testcase {
     }
 
     /**
-     * A newer Moodle release names the newest version in the problem text.
+     * One point release behind is excited (just seen), two is grumpy, three or more is a cold; the newest release is named.
      */
     public function test_core_update_problem(): void {
-        $this->assertNull(health::core_update_problem([]));
+        $this->assertNull(health::core_update_problem([], 2026042004.00));
         $updates = [
-            (object)['version' => 2026100800.00, 'release' => '5.3.1 (Build: 20261008)'],
-            (object)['version' => 2026101500.00, 'release' => '5.3.2 (Build: 20261015)'],
+            (object)['version' => 2026042005.00, 'release' => '5.2.5 (Build: 20261110)'],
+            (object)['version' => 2026042006.00, 'release' => '5.2.6 (Build: 20261208)'],
+            (object)['version' => 2026042007.00, 'release' => '5.2.7 (Build: 20270112)'],
         ];
-        $problem = health::core_update_problem($updates);
-        $this->assertSame('grumpy', $problem['condition']);
-        $this->assertSame('5.3.2 (Build: 20261015)', $problem['a']);
+
+        // On 5.2.6: one behind, just seen: excited.
+        $problem = health::core_update_problem($updates, 2026042006.00);
+        $expected = ['excited', health::SEV_MINOR, 'coreupdate'];
+        $this->assertSame($expected, [$problem['condition'], $problem['severity'], $problem['stringid']]);
         $text = get_string('problem_coreupdate', 'block_sitepet', $problem['a']);
-        $this->assertSame('A newer Moodle release is available: 5.3.2 (Build: 20261015)', $text);
+        $this->assertSame('A newer release of this Moodle version is out: 5.2.7 (Build: 20270112). Update time!', $text);
+
+        // On 5.2.5+ (a weekly build): still two point releases behind, grumpy.
+        $problem = health::core_update_problem($updates, 2026042005.02);
+        $expected = ['grumpy', health::SEV_MODERATE, 'corebehind'];
+        $this->assertSame($expected, [$problem['condition'], $problem['severity'], $problem['stringid']]);
+        $text = get_string('problem_corebehind', 'block_sitepet', $problem['a']);
+        $expected = 'This site is 2 point releases behind on its Moodle version; the newest is 5.2.7 (Build: 20270112)';
+        $this->assertSame($expected, $text);
+
+        // On 5.2.4 and on 5.2.1: three and six behind, a cold.
+        $problem = health::core_update_problem($updates, 2026042004.00);
+        $this->assertSame(['cold', health::SEV_SERIOUS, 3], [$problem['condition'], $problem['severity'], $problem['a']['behind']]);
+        $problem = health::core_update_problem($updates, 2026042001.00);
+        $this->assertSame(['cold', health::SEV_SERIOUS, 6], [$problem['condition'], $problem['severity'], $problem['a']['behind']]);
+
+        // Only a newer weekly build of the same point release: excited too.
+        $build = [(object)['version' => 2026042007.03, 'release' => '5.2.7+ (Build: 20270119)']];
+        $this->assertSame(0, health::point_releases_behind($build, 2026042007.00));
+        $this->assertSame('excited', health::core_update_problem($build, 2026042007.00)['condition']);
+    }
+
+    /**
+     * One behind: excited for the first week after the pet first saw the release, sad after that.
+     */
+    public function test_core_update_problem_excited_then_sad(): void {
+        $updates = [(object)['version' => 2026042006.00, 'release' => '5.2.6 (Build: 20261208)']];
+        $seen = 1800000000;
+
+        $problem = health::core_update_problem($updates, 2026042005.00, $seen + WEEKSECS - 1, $seen);
+        $this->assertSame('excited', $problem['condition']);
+
+        $problem = health::core_update_problem($updates, 2026042005.00, $seen + WEEKSECS, $seen);
+        $expected = ['sad', health::SEV_MINOR, 'coreupdatewaiting', 7];
+        $this->assertSame($expected, [$problem['condition'], $problem['severity'], $problem['stringid'], $problem['a']['days']]);
+
+        $problem = health::core_update_problem($updates, 2026042005.00, $seen + 10 * DAYSECS + 5, $seen);
+        $text = get_string('problem_coreupdatewaiting', 'block_sitepet', $problem['a']);
+        $expected = 'A newer release of this Moodle version has waited 10 days for an update: 5.2.6 (Build: 20261208)';
+        $this->assertSame($expected, $text);
+
+        // Two behind stays grumpy however long the pet has known.
+        $updates[] = (object)['version' => 2026042007.00, 'release' => '5.2.7'];
+        $this->assertSame('grumpy', health::core_update_problem($updates, 2026042005.00, $seen + DAYSECS, $seen)['condition']);
+    }
+
+    /**
+     * The pet remembers when it first saw a point release, and starts again for the next one.
+     */
+    public function test_release_first_seen(): void {
+        $this->resetAfterTest();
+        $this->assertSame(1000, health::release_first_seen(2026042006, 1000));
+        $this->assertSame(1000, health::release_first_seen(2026042006, 5000));
+        $this->assertSame(9000, health::release_first_seen(2026042007, 9000));
+        $this->assertSame(9000, health::release_first_seen(2026042007, 12000));
+    }
+
+    /**
+     * A new major version is not a problem for a site on the latest release of its own branch.
+     */
+    public function test_core_update_problem_ignores_other_branches(): void {
+        $updates = [
+            (object)['version' => 2026100500.00, 'release' => '5.3 (Build: 20261005)'],
+            (object)['version' => 2026100501.00, 'release' => '5.3.1 (Build: 20261110)'],
+        ];
+        // On 5.2.5 (the newest 5.2), only 5.3 releases are available: no problem.
+        $this->assertNull(health::core_update_problem($updates, 2026042005.00));
+
+        // On 5.2.4 with 5.2.5 and 5.3.1 available, only the 5.2 point release counts: one behind, excited.
+        $updates[] = (object)['version' => 2026042005.00, 'release' => '5.2.5 (Build: 20261110)'];
+        $problem = health::core_update_problem($updates, 2026042004.00);
+        $this->assertSame('excited', $problem['condition']);
+        $this->assertSame('5.2.5 (Build: 20261110)', $problem['a']);
     }
 }

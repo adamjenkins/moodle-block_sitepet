@@ -37,4 +37,14 @@ $tasks = [
         'month' => '*',
         'dayofweek' => '*',
     ],
+    [
+        // The weekly diary to administrators, Monday morning.
+        'classname' => '\block_sitepet\task\send_diary',
+        'blocking' => 0,
+        'minute' => 'R',
+        'hour' => '8',
+        'day' => '*',
+        'month' => '*',
+        'dayofweek' => '1',
+    ],
 ];

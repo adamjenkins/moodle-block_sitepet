@@ -22,9 +22,11 @@
 
     Context variables required for this template:
     * condition - main condition (CSS hook)
+    * trait, traittext - the pet's character (CSS hook and label)
     * statustext - one-line status
+    * speech - what the pet says (plain text, may be empty)
     * skinhtml - the rendered skin (block_sitepet/skins/*)
-    * hasproblems, problemcount, problems - list of {text, url, severitylabel, badgeclass, conditionlabel}
+    * hasproblems, problemcount, problems - list of {text, url, severitylabel, badgeclass, conditionlabel, explain}
     * hasindicators, indicators - list of {label}
     * stagetext, streak, streaktext, feedstoday, checkedtext
     * hasrecent, recent - list of {healthy, text}
@@ -32,13 +34,17 @@
     Example context (json):
     {
         "condition": "hungry",
+        "trait": "anxious",
+        "traittext": "Anxious",
         "statustext": "Byte is hungry.",
+        "speech": "You forgot to feed me for 6 hours... I'm keeping an eye on you.",
         "skinhtml": "<svg viewBox=\"0 0 160 140\" role=\"img\" aria-label=\"Byte\"></svg>",
         "hasproblems": true,
         "problemcount": 2,
         "problems": [
             {"text": "Cron last ran 25 mins ago", "url": "https://example.com/admin/tool/task/scheduledtasks.php",
-             "severitylabel": "Moderate", "badgeclass": "text-bg-warning", "conditionlabel": "Hungry"},
+             "severitylabel": "Moderate", "badgeclass": "text-bg-warning", "conditionlabel": "Hungry",
+             "explain": "Cron runs Moodle's background jobs."},
             {"text": "1 plugin update available", "url": "https://example.com/admin/plugins.php?updatesonly=1",
              "severitylabel": "Minor", "badgeclass": "text-bg-secondary", "conditionlabel": "Fleas"}
         ],
@@ -53,7 +59,7 @@
         "recent": [{"healthy": true, "text": "13/11: healthy"}, {"healthy": false, "text": "14/11: unwell"}]
     }
 }}
-<div class="block_sitepet-wrap block_sitepet--{{condition}}" data-region="block_sitepet" data-condition="{{condition}}">
+<div class="block_sitepet-wrap block_sitepet--{{condition}} block_sitepet-trait--{{trait}}" data-region="block_sitepet" data-condition="{{condition}}">
     {{#hasproblems}}
     <details class="block_sitepet-details">
         <summary class="block_sitepet-summary">
@@ -67,6 +73,9 @@
                 <span class="badge {{badgeclass}}">{{severitylabel}}</span>
                 <span class="visually-hidden">{{conditionlabel}}:</span>
                 <a href="{{url}}">{{text}}</a>
+                {{#explain}}
+                <div class="block_sitepet-explain small text-body-secondary">{{explain}}</div>
+                {{/explain}}
             </li>
             {{/problems}}
         </ul>
@@ -78,6 +87,9 @@
         <span class="block_sitepet-status">{{statustext}}</span>
     </div>
     {{/hasproblems}}
+    {{#speech}}
+    <p class="block_sitepet-speech small mb-2"><span class="visually-hidden">{{#str}} says, block_sitepet {{/str}}</span>{{speech}}</p>
+    {{/speech}}
     {{#hasindicators}}
     <p class="block_sitepet-indicators mb-2">
         <span class="small">{{#str}} alsosuffering, block_sitepet {{/str}}</span>
@@ -89,6 +101,8 @@
     <dl class="block_sitepet-stats small row mb-1">
         <dt class="col-6 fw-normal">{{#str}} stage, block_sitepet {{/str}}</dt>
         <dd class="col-6 mb-0">{{stagetext}}</dd>
+        <dt class="col-6 fw-normal">{{#str}} personality, block_sitepet {{/str}}</dt>
+        <dd class="col-6 mb-0">{{traittext}}</dd>
         <dt class="col-6 fw-normal">{{#str}} streak, block_sitepet {{/str}}</dt>
         <dd class="col-6 mb-0">{{streaktext}}</dd>
         <dt class="col-6 fw-normal">{{#str}} feedstoday, block_sitepet {{/str}}</dt>

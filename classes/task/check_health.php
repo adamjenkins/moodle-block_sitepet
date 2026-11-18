@@ -20,6 +20,7 @@ use block_sitepet\local\health;
 use block_sitepet\local\notifier;
 use block_sitepet\local\settings;
 use block_sitepet\local\state;
+use block_sitepet\local\story;
 
 /**
  * Feeds the pet on every cron run and gives it a check-up every few minutes.
@@ -55,7 +56,9 @@ class check_health extends \core\task\scheduled_task {
         // A little slack, so a check-up due "in 5 minutes" is not pushed to the 6th by cron jitter.
         if ($now - (int)$state->timechecked >= $interval - 30) {
             $problems = (new health(null, $now))->evaluate();
+            $oldproblems = $state->problems;
             state::record($state, $problems, $now);
+            story::after_checkup($state, $oldproblems, $problems, $now);
             mtrace('Site pet check-up: ' . count($problems) . ' problem(s), worst severity ' . $state->severity . '.');
             $sent = notifier::maybe_notify($state, $previous, $now);
             if ($sent) {

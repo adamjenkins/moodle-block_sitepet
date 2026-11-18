@@ -39,6 +39,7 @@ class settings {
             'growdays' => 3,
             'shrinkdays' => 3,
             'notify' => 1,
+            'diary' => 1,
             'notifythrottle' => DAYSECS,
         ];
     }

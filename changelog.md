@@ -1,5 +1,25 @@
 # Changelog
 
+## Unreleased
+
+- Personality and stories: the pet remembers cron outages (and forgives), names tasks that keep
+  failing, gets rounder as the disk fills, nags about old plugin updates and has a bath when they
+  are done, notices record and quiet days, sends late-night admins to bed, thanks you for fixes and
+  remembers problems that come back, celebrates streaks, its 100th day and birthdays, and dresses for
+  the season (new setting *Hemisphere*). It talks in a speech bubble and grows a trait (anxious,
+  confident, eager or easy-going).
+- Weekly diary to site administrators every Monday (new setting *Weekly diary*, message provider
+  `diary`, scheduled task `send_diary`).
+- Each problem in the list now has a one-line plain-words explanation.
+
+- Any check in the security, status and performance reports can be ignored: the settings list
+  each report's checks in a collapsible section with a tickbox per check. Administrators, Backup
+  of user data and XSS trusted users are ignored by default, since they warn on every normal site.
+- Newer Moodle releases count only on the site's own branch, by how far behind the site is: one
+  point release behind makes the pet excited for a week (it dances: "Update time!"), then sad (with a
+  tear) if the site has not updated; two make it grumpy, three or
+  more give it a cold. A new major version (5.3 on the latest 5.2) no longer counts.
+
 ## 0.1.0 (2026-11-15)
 
 - First version: site-health pet block for administrators (Check API plus direct checks,

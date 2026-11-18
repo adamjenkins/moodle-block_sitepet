@@ -11,10 +11,15 @@ it can be fixed.
 |---|---|
 | Cron not run recently / runs too rarely | Hungry, then starving |
 | Failed or stuck scheduled and ad-hoc tasks (Check API `tool_task_*`) | Tummy ache |
-| Security check warnings and errors | A cold |
+| Security check warnings and errors (except the checks ignored in the settings, see below) | A cold |
 | Any critical security or status check | Bedridden |
 | Developer debugging left on | Dizzy, with swirling stars |
-| Pending upgrade, or a newer Moodle release available | Grumpy, in shabby clothes |
+| Pending upgrade | Grumpy, in shabby clothes |
+| One point release behind on the site's own Moodle branch (5.2.4 while 5.2.5 is out), or only a newer weekly build: the first week after the pet noticed it | Excited: dances to music notes, "Update time, update time, update time!" |
+| The same, after that week | Sad, with a tear: "Don't you like updating any more?" |
+| Two point releases behind | Grumpy, in shabby clothes |
+| Three or more point releases behind | A cold (administrators are notified) |
+| A new major version alone (5.3 while the site runs the newest 5.2.x) | Nothing: the site has every fix for its branch |
 | Plugin updates available | Fleas |
 | Data directory disk nearly full, or a huge standard log | Sluggish and overweight |
 | Performance check warnings | Tired and yawning |
@@ -22,6 +27,53 @@ it can be fixed.
 
 The pet shows the worst condition; the others appear as small indicators. Each input can
 be switched off in the settings.
+
+### Ignoring checks
+
+Under *Checks to ignore* the settings list every check in the security, status and performance
+reports, one collapsible section per report ("Security checks: 3 of 23 ignored"). Tick a check and
+the pet ignores it, whatever it reports; the block drops it at once, without waiting for the next
+check-up. Three security checks warn on every normal site and can never be fixed, so they are
+ignored by default:
+
+- **Administrators**: a list of the site's admins.
+- **Backup of user data**: warns whenever any role besides admin may back up user data (managers
+  can, by default).
+- **XSS trusted users**: warns whenever any user may post unfiltered content (every editing teacher).
+
+Untick them to have the pet count them again.
+
+## Personality and stories
+
+The pet remembers what happens and talks about it in a speech bubble under its status. Each line
+comes from something real on the site:
+
+| Story | What the pet does |
+|---|---|
+| Cron was down for an hour or more | Holds a grudge for a day ("You forgot to feed me for 6 hours..."); after a week without another outage it forgives you |
+| The same scheduled task fails for 3 days or more | Names it: "`\core\task\...`" has given me a tummy ache for 4 days in a row |
+| Disk 75% full or more | Gets visibly rounder; a big clean-up (at least 1 GB or 2% of the disk) is weight lost: "I lost 12 GB! I feel so light!" |
+| Plugin updates waiting | Fleas as before; after 30 days it nags ("These fleas have been with me for 34 days. Please?"); when all are installed it has a bath, with bubbles |
+| Site traffic (people active in the last 24 hours, checked hourly) | A record day gets a party with confetti; under 30% of the usual traffic makes it sleepy: "Quiet in here... where is everyone?" |
+| Viewing between midnight and 5 a.m. (the viewer's own time zone) | Wears a nightcap: "Go to bed. I'll watch the site." Mornings get a greeting |
+| Fixing a problem, or a problem coming back | "Thank you for fixing ...! That took 2 days." / "... again? Last time was in March; you fixed it in 2 days." |
+| Milestones | 7, 30, 100 and 365 healthy days in a row; its 100th day; its birthday every year, with a cake |
+| Calendar | A woolly hat in winter, sunglasses on summer days (setting *Hemisphere*: northern, southern or no seasons); New Year's Day |
+
+**Traits.** Over time the pet grows a personality, shown in the block and in its small talk:
+*anxious* (5 or more unwell days in the last 14: it trembles, and sweats when anything is wrong),
+*confident* (a 14-day healthy streak: it swaggers), *eager* (core updates installed within a week of
+release at least as often as not) or *easy-going*. Traits change only the pet's manner, never the
+health rules.
+
+**Weekly diary.** Every Monday morning site administrators get the pet's diary as a notification:
+healthy days, the week's events, what is still wrong, and a sign-off in character. Switch it off with
+the *Weekly diary* setting, or per person in the notification preferences.
+
+**Plain-words explanations.** Each problem in the list says, in one line, why it matters (for
+example "Without secure cookies, the login cookie can travel over plain HTTP, where someone on the
+network could copy it. Use HTTPS."). Checks from other plugins get a general line pointing to the
+report.
 
 ## How it works
 

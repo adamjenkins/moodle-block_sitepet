@@ -56,6 +56,10 @@ final class block_test extends \advanced_testcase {
      */
     protected function make_healthy(): void {
         global $CFG;
+        // Midday, no seasons: so the time of day and the month change nothing in these tests.
+        $offset = 12 - (int)gmdate('G');
+        $this->setTimezone($offset === 0 ? 'UTC' : 'Etc/GMT' . ($offset > 0 ? '-' : '+') . abs($offset));
+        set_config('hemisphere', 'none', 'block_sitepet');
         set_config('lastcronstart', time() - 30, 'tool_task');
         set_config('lastcroninterval', 60, 'tool_task');
         $CFG->debugdeveloper = false;
@@ -80,6 +84,27 @@ final class block_test extends \advanced_testcase {
         $this->assertStringNotContainsString('<details', $html);
         $this->assertStringContainsString('Last check-up 1 min ago', $html);
         $this->assertStringContainsString('0 days', $html);
+        // Personality: an easy-going pet making small talk.
+        $this->assertStringContainsString('block_sitepet-trait--easygoing', $html);
+        $this->assertStringContainsString('Easy-going', $html);
+        $this->assertStringContainsString('block_sitepet-speech', $html);
+    }
+
+    /**
+     * Each problem comes with a plain-words explanation.
+     */
+    public function test_problems_are_explained(): void {
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        $this->make_healthy();
+        $state = state::load();
+        state::record($state, [['condition' => 'cold', 'severity' => health::SEV_MODERATE, 'source' => 'core_cookiesecure',
+            'input' => 'security', 'stringid' => 'checksecurity', 'a' => 'Secure cookies',
+            'url' => '/report/security/index.php?detail=core_cookiesecure']], time());
+        state::save($state);
+        $html = $this->render_block();
+        $this->assertStringContainsString('block_sitepet-explain', $html);
+        $this->assertStringContainsString('Without secure cookies, the login cookie can travel over plain HTTP', $html);
     }
 
     /**
@@ -141,6 +166,68 @@ final class block_test extends \advanced_testcase {
         $this->assertStringContainsString('report/security/index.php?detail=x_check', $html);
         $this->assertStringContainsString('&lt;b&gt;Bold&lt;/b&gt; check', $html);
         $this->assertStringNotContainsString('<b>Bold</b>', $html);
+    }
+
+    /**
+     * One point release behind: a dancing pet in the first week, a sad one with a tear after it; two behind names the
+     * count after a save and load. A condition from an older version is skipped.
+     */
+    public function test_excited_sad_and_behind_releases(): void {
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        $this->make_healthy();
+        $updates = [
+            (object)['version' => 2026042006.00, 'release' => '5.2.6'],
+            (object)['version' => 2026042007.00, 'release' => '5.2.7'],
+        ];
+
+        $state = state::load();
+        state::record($state, [health::core_update_problem($updates, 2026042006.00)], time());
+        state::save($state);
+        $html = $this->render_block();
+        $this->assertStringContainsString('Byte is dancing: &quot;Update time, update time, update time!&quot;', $html);
+        $this->assertStringContainsString('sp-note', $html);
+        $this->assertStringContainsString('A newer release of this Moodle version is out: 5.2.7. Update time!', $html);
+
+        $state = state::load();
+        $problem = health::core_update_problem($updates, 2026042006.00, time(), time() - 9 * DAYSECS);
+        state::record($state, [$problem], time());
+        state::save($state);
+        $html = $this->render_block();
+        $this->assertStringContainsString('Byte is sad: &quot;I was so excited about you updating last week', $html);
+        $this->assertStringContainsString('sp-tear', $html);
+        $this->assertStringContainsString('has waited 9 days for an update: 5.2.7', $html);
+
+        $state = state::load();
+        state::record($state, [['condition' => 'lonely', 'severity' => health::SEV_MINOR, 'source' => 'upgrades',
+            'input' => 'upgrades', 'stringid' => 'coreupdate', 'a' => '5.2.7', 'url' => '/admin/index.php']], time());
+        state::save($state);
+        $this->assertStringContainsString('Byte is happy.', $this->render_block());
+
+        $state = state::load();
+        state::record($state, [health::core_update_problem($updates, 2026042005.00)], time());
+        state::save($state);
+        $html = $this->render_block();
+        $this->assertStringContainsString('Byte is grumpy.', $html);
+        $this->assertStringContainsString('This site is 2 point releases behind on its Moodle version; the newest is 5.2.7', $html);
+    }
+
+    /**
+     * A check ticked as ignored after the last check-up drops out of the block at once.
+     */
+    public function test_ignored_check_drops_out_at_once(): void {
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        $this->make_healthy();
+        $state = state::load();
+        state::record($state, [['condition' => 'cold', 'severity' => health::SEV_MODERATE, 'source' => 'core_cookiesecure',
+            'input' => 'security', 'stringid' => 'checksecurity', 'a' => 'Secure cookies',
+            'url' => '/report/security/index.php?detail=core_cookiesecure']], time());
+        state::save($state);
+        $this->assertStringContainsString('Byte has a cold.', $this->render_block());
+
+        set_config('ignoredsecurity', 'core_riskbackup,core_cookiesecure', 'block_sitepet');
+        $this->assertStringContainsString('Byte is happy.', $this->render_block());
     }
 
     /**

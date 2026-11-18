@@ -19,6 +19,7 @@ namespace block_sitepet\output;
 use block_sitepet\local\health;
 use block_sitepet\local\notifier;
 use block_sitepet\local\state;
+use block_sitepet\local\story;
 
 /**
  * The pet as shown in the block.
@@ -42,6 +43,8 @@ class pet implements \renderable, \templatable {
         'fleas' => ['eyes' => 'open', 'mouth' => 'wavy', 'body' => 'normal', 'extras' => ['fleas']],
         'sluggish' => ['eyes' => 'half', 'mouth' => 'flat', 'body' => 'wide', 'extras' => []],
         'tired' => ['eyes' => 'half', 'mouth' => 'open', 'body' => 'normal', 'extras' => ['zzz']],
+        'sad' => ['eyes' => 'sad', 'mouth' => 'frown', 'body' => 'normal', 'extras' => ['tear']],
+        'excited' => ['eyes' => 'happy', 'mouth' => 'open', 'body' => 'normal', 'extras' => ['notes', 'blush']],
     ];
 
     /** @var string[] Badge class per severity. */
@@ -86,9 +89,18 @@ class pet implements \renderable, \templatable {
      */
     public function get_problems(): array {
         $inputs = health::enabled_inputs();
+        // Checks ignored since the last check-up drop out at once.
+        $ignored = health::ignored_checks();
         $problems = [];
         foreach ($this->state->problems as $problem) {
             if (in_array($problem['source'], ['cron', 'debugging']) || !in_array($problem['input'] ?? '', $inputs)) {
+                continue;
+            }
+            if (in_array($problem['source'], $ignored)) {
+                continue;
+            }
+            if (!isset(self::LOOKS[$problem['condition'] ?? ''])) {
+                // Stored by an older version with a condition that no longer exists; the next check-up replaces it.
                 continue;
             }
             $problems[] = $problem;
@@ -120,6 +132,7 @@ class pet implements \renderable, \templatable {
                 'badgeclass' => self::BADGES[(int)$problem['severity']] ?? 'text-bg-secondary',
                 'conditionlabel' => get_string('cond_' . $problem['condition'], 'block_sitepet'),
                 'url' => (new \moodle_url($problem['url']))->out(false),
+                'explain' => story::explanation($problem),
             ];
         }
 
@@ -159,14 +172,35 @@ class pet implements \renderable, \templatable {
         foreach ($look['extras'] as $extra) {
             $skin[$extra] = true;
         }
+        $local = (new \DateTimeImmutable('@' . $this->now))->setTimezone(\core_date::get_user_timezone_object());
+        if ($this->state->timechecked) {
+            story::dress($skin, $condition, $this->state, $local, !empty($list));
+        }
+        $trait = story::get_trait($this->state);
+        $speech = $this->state->timechecked ? story::speech($this->state, $local) : '';
+
+        // The text alternative follows what the pet is wearing.
+        $alt = get_string(
+            $condition === 'happy' && empty($skin['hat']) ? 'alt_happynohat' : 'alt_' . $condition,
+            'block_sitepet',
+            $name
+        );
+        foreach (['nightcap', 'beanie', 'sunglasses', 'sweat', 'cake', 'bubbles', 'confetti'] as $extra) {
+            if (!empty($skin[$extra])) {
+                $alt .= ' ' . get_string('alt_extra_' . $extra, 'block_sitepet');
+            }
+        }
 
         return (object)[
             'domid' => \html_writer::random_id('block_sitepet'),
             'condition' => $condition,
+            'trait' => $trait,
+            'traittext' => get_string('trait_' . $trait, 'block_sitepet'),
+            'speech' => $speech,
             'severity' => $severity,
             'name' => $name,
             'statustext' => get_string('status_' . $condition, 'block_sitepet', $name),
-            'alttext' => get_string('alt_' . $condition, 'block_sitepet', $name),
+            'alttext' => $alt,
             'skin' => $skin,
             'hasproblems' => !empty($list),
             'problemcount' => count($list),

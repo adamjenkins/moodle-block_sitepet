@@ -56,6 +56,23 @@ class state {
             'timechecked' => 0,
             'recent' => [],
             'lastnotified' => 0,
+            // Story memory (story.php).
+            'born' => 0,
+            'lastfeed' => 0,
+            'events' => [],
+            'milestones' => [],
+            'problemsince' => [],
+            'problemlog' => [],
+            'taskfails' => [],
+            'diskfree' => 0,
+            'disktotal' => 0,
+            'pluginsseen' => 0,
+            'activecount' => 0,
+            'activetime' => 0,
+            'activepeak' => 0,
+            'activehistory' => [],
+            'quickupdates' => 0,
+            'slowupdates' => 0,
         ];
     }
 
@@ -79,6 +96,12 @@ class state {
         }
         $state->problems = is_array($state->problems) ? array_values($state->problems) : [];
         $state->recent = is_array($state->recent) ? array_values($state->recent) : [];
+        foreach (['events', 'milestones', 'activehistory'] as $list) {
+            $state->$list = is_array($state->$list) ? array_values($state->$list) : [];
+        }
+        foreach (['problemsince', 'problemlog', 'taskfails'] as $map) {
+            $state->$map = is_array($state->$map) ? $state->$map : [];
+        }
         $state->stage = max(1, min(self::STAGES, (int)$state->stage));
         return $state;
     }
@@ -111,6 +134,7 @@ class state {
      */
     public static function feed(\stdClass $state, int $now): void {
         self::rollover($state, $now);
+        story::feed($state, $now);
         $state->feedstoday++;
         $state->feedstotal++;
     }
@@ -158,11 +182,18 @@ class state {
         $gap = $from && $to ? (int)$from->diff($to)->days : 1;
 
         // The day that was being recorded.
-        self::close_day($state, $state->day, (int)$state->dayworst, (int)$state->daychecks);
+        self::close_day($state, $state->day, (int)$state->dayworst, (int)$state->daychecks, $now);
         // Whole days nobody checked on the pet.
         for ($i = 1; $i < min($gap, self::MAX_GAP); $i++) {
-            self::close_day($state, $from->modify("+{$i} days")->format('Ymd'), health::SEV_CRITICAL, 0);
+            self::close_day($state, $from->modify("+{$i} days")->format('Ymd'), health::SEV_CRITICAL, 0, $now);
         }
+
+        // The day's busiest moment, for the traffic story.
+        if (!empty($state->activetime)) {
+            $state->activehistory[] = (int)$state->activepeak;
+            $state->activehistory = array_slice($state->activehistory, -story::TRAFFIC_DAYS);
+        }
+        $state->activepeak = 0;
 
         $state->day = $today;
         $state->dayworst = 0;
@@ -177,8 +208,9 @@ class state {
      * @param string $day day key
      * @param int $worst worst severity that day
      * @param int $checks check-ups that day
+     * @param int $now current time (for milestone events)
      */
-    protected static function close_day(\stdClass $state, string $day, int $worst, int $checks): void {
+    protected static function close_day(\stdClass $state, string $day, int $worst, int $checks, int $now): void {
         $healthy = $checks > 0 && $worst <= health::SEV_MINOR;
         $growdays = max(1, settings::int('growdays'));
         $shrinkdays = max(1, settings::int('shrinkdays'));
@@ -186,6 +218,9 @@ class state {
         if ($healthy) {
             $state->streak++;
             $state->badstreak = 0;
+            if (in_array($state->streak, story::STREAK_MILESTONES)) {
+                story::add_event($state, 'streak', $now, $state->streak);
+            }
             if ($state->streak % $growdays === 0 && $state->stage < self::STAGES) {
                 $state->stage++;
             }

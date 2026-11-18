@@ -52,6 +52,14 @@
     --sitepet-body: #b6c2d2;
 }
 
+.block_sitepet--sad {
+    --sitepet-body: #bac8ff;
+}
+
+.block_sitepet--excited {
+    --sitepet-body: #ffe066;
+}
+
 .block_sitepet-summary {
     display: flex;
     flex-direction: column;
@@ -85,6 +93,37 @@ summary.block_sitepet-summary::-webkit-details-marker {
 .block_sitepet-status {
     font-weight: bold;
     color: var(--bs-body-color);
+}
+
+.block_sitepet-speech {
+    position: relative;
+    margin: 0 auto;
+    max-width: 22rem;
+    padding: .4rem .7rem;
+    border: 1px solid var(--bs-border-color, #dee2e6);
+    border-radius: .75rem;
+    background: var(--bs-body-bg, #fff);
+    color: var(--bs-body-color, #212529);
+    font-style: italic;
+    text-align: center;
+}
+
+.block_sitepet-speech::before {
+    content: "";
+    position: absolute;
+    top: -7px;
+    left: 50%;
+    width: 12px;
+    height: 12px;
+    margin-left: -6px;
+    border-top: 1px solid var(--bs-border-color, #dee2e6);
+    border-left: 1px solid var(--bs-border-color, #dee2e6);
+    background: var(--bs-body-bg, #fff);
+    transform: rotate(45deg);
+}
+
+.block_sitepet-explain {
+    margin-left: .25rem;
 }
 
 .block_sitepet-details[open] .block_sitepet-toggle {
@@ -142,6 +181,40 @@ summary.block_sitepet-summary::-webkit-details-marker {
     .block_sitepet-pet .sp-zzz {
         animation: block_sitepet-float 3s ease-in-out infinite;
     }
+
+    .block_sitepet--excited .block_sitepet-pet .sp-bob {
+        transform-box: fill-box;
+        transform-origin: 50% 100%;
+        animation: block_sitepet-dance .8s ease-in-out infinite;
+    }
+
+    .block_sitepet-pet .sp-note {
+        animation: block_sitepet-float 1.6s ease-in-out infinite;
+    }
+
+    .block_sitepet-pet .sp-note:nth-child(2n) {
+        animation-delay: .8s;
+    }
+
+    .block_sitepet-trait--confident.block_sitepet--happy .block_sitepet-pet .sp-bob {
+        transform-box: fill-box;
+        transform-origin: 50% 100%;
+        animation: block_sitepet-swagger 2.4s ease-in-out infinite;
+    }
+
+    .block_sitepet-trait--anxious .block_sitepet-pet .sp-bob {
+        animation: block_sitepet-tremble .3s linear infinite;
+    }
+
+    .block_sitepet-pet .sp-bubble,
+    .block_sitepet-pet .sp-bit {
+        animation: block_sitepet-float 2s ease-in-out infinite;
+    }
+
+    .block_sitepet-pet .sp-bubble:nth-child(2n),
+    .block_sitepet-pet .sp-bit:nth-child(2n) {
+        animation-delay: 1s;
+    }
 }
 
 @keyframes block_sitepet-bob {
@@ -151,6 +224,48 @@ summary.block_sitepet-summary::-webkit-details-marker {
     }
     50% {
         transform: translateY(-3px);
+    }
+}
+
+@keyframes block_sitepet-dance {
+    0%,
+    100% {
+        transform: rotate(0deg) translateY(0);
+    }
+    25% {
+        transform: rotate(-8deg) translateY(-6px);
+    }
+    50% {
+        transform: rotate(0deg) translateY(0);
+    }
+    75% {
+        transform: rotate(8deg) translateY(-6px);
+    }
+}
+
+@keyframes block_sitepet-swagger {
+    0%,
+    100% {
+        transform: rotate(0deg);
+    }
+    25% {
+        transform: rotate(-3deg) translateY(-2px);
+    }
+    75% {
+        transform: rotate(3deg) translateY(-2px);
+    }
+}
+
+@keyframes block_sitepet-tremble {
+    0%,
+    100% {
+        transform: translateX(0);
+    }
+    25% {
+        transform: translateX(-.6px);
+    }
+    75% {
+        transform: translateX(.6px);
     }
 }
 

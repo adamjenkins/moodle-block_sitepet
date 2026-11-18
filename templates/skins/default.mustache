@@ -22,8 +22,9 @@
     A skin is a template in templates/skins/ (a theme can override it). It receives
     one flag per feature, so a new skin only has to draw the flags it cares about:
     eyes{open|happy|sad|angry|closed|half|dizzy}, mouth{smile|frown|flat|open|wavy},
-    body{normal|wide|thin}, extras (hat, blush, bowl, bed, thermometer, scarf, rednose,
-    plaster, stars, shabby, fleas, zzz) and growth (shell, ears, tail, bowtie, width, height).
+    body{normal|round|wide|thin}, extras (hat, blush, bowl, bed, thermometer, scarf, rednose,
+    plaster, stars, shabby, fleas, zzz, tear, notes, sweat, nightcap, beanie, sunglasses, cake,
+    bubbles, confetti) and growth (shell, ears, tail, bowtie, width, height).
 
     Context variables required for this template:
     * domid - unique id prefix
@@ -66,6 +67,9 @@
             {{#bodynormal}}
             <ellipse class="sp-body" cx="80" cy="84" rx="44" ry="38"/>
             {{/bodynormal}}
+            {{#bodyround}}
+            <ellipse class="sp-body" cx="80" cy="85" rx="50" ry="37"/>
+            {{/bodyround}}
             {{#bodywide}}
             <ellipse class="sp-body" cx="80" cy="86" rx="58" ry="36"/>
             {{/bodywide}}
@@ -135,6 +139,18 @@
             {{#rednose}}
             <circle cx="80" cy="84" r="4" fill="#e03131"/>
             {{/rednose}}
+            {{#tear}}
+            <path class="sp-tear" d="M97 81 q4 6 0 9 q-4 -3 0 -9 z" fill="#74c0fc" stroke="#1c7ed6" stroke-width="1"/>
+            {{/tear}}
+            {{#sweat}}
+            <path class="sp-sweat" d="M118 58 q4 6 0 9 q-4 -3 0 -9 z" fill="#a5d8ff" stroke="#1c7ed6" stroke-width="1"/>
+            {{/sweat}}
+            {{#sunglasses}}
+            <g class="sp-sunglasses">
+                <path d="M57 70 h18 v6 a6 6 0 0 1 -6 6 h-6 a6 6 0 0 1 -6 -6 z M85 70 h18 v6 a6 6 0 0 1 -6 6 h-6 a6 6 0 0 1 -6 -6 z" fill="#212529"/>
+                <path d="M75 72 h10 M57 71 l-9 -3 M103 71 l9 -3" stroke="#212529" stroke-width="2" fill="none"/>
+            </g>
+            {{/sunglasses}}
             {{#thermometer}}
             <line x1="84" y1="96" x2="106" y2="106" stroke="#adb5bd" stroke-width="3" stroke-linecap="round"/>
             <circle cx="107" cy="106.5" r="3" fill="#e03131"/>
@@ -154,6 +170,19 @@
                 <circle cx="80" cy="13" r="4" fill="#e64980" stroke="#212529" stroke-width="1.5"/>
             </g>
             {{/hat}}
+            {{#nightcap}}
+            <g class="sp-nightcap">
+                <path d="M50 54 Q76 22 112 36 Q118 52 126 60 Q110 50 104 44 Q96 50 108 54 Z" fill="#4c6ef5" stroke="#212529" stroke-width="2" stroke-linejoin="round"/>
+                <circle cx="127" cy="62" r="4.5" fill="#ffffff" stroke="#212529" stroke-width="1.5"/>
+            </g>
+            {{/nightcap}}
+            {{#beanie}}
+            <g class="sp-beanie">
+                <path d="M50 56 Q52 26 80 24 Q108 26 110 56 Z" fill="#e8590c" stroke="#212529" stroke-width="2" stroke-linejoin="round"/>
+                <rect x="47" y="50" width="66" height="10" rx="4" fill="#ffd8a8" stroke="#212529" stroke-width="2"/>
+                <circle cx="80" cy="21" r="6" fill="#ffd8a8" stroke="#212529" stroke-width="1.5"/>
+            </g>
+            {{/beanie}}
             {{#stars}}
             <g class="sp-stars" fill="#fcc419" stroke="#212529" stroke-width="1">
                 <path d="M58 28 l1.8 4.2 l4.2 1.8 l-4.2 1.8 l-1.8 4.2 l-1.8 -4.2 l-4.2 -1.8 l4.2 -1.8 z"/>
@@ -174,6 +203,14 @@
         <path d="M14 110 Q80 100 146 110 L146 134 L14 134 Z" fill="#74c0fc" stroke="#212529" stroke-width="2"/>
         <path d="M14 121 Q80 111 146 121" fill="none" stroke="#ffffff" stroke-width="3"/>
         {{/bed}}
+        {{#cake}}
+        <g class="sp-cake">
+            <rect x="122" y="108" width="28" height="18" rx="2" fill="#fff0f6" stroke="#212529" stroke-width="2"/>
+            <path d="M122 114 q7 5 14 0 t14 0" fill="none" stroke="#f06595" stroke-width="2"/>
+            <path d="M136 108 v-9" stroke="#212529" stroke-width="2"/>
+            <path d="M136 92 q3 4 0 6 q-3 -2 0 -6 z" fill="#fab005"/>
+        </g>
+        {{/cake}}
         {{#shell}}
         <path d="M40 126 L40 116 l8 -8 l8 8 l8 -8 l8 8 l8 -8 l8 8 l8 -8 l8 8 l8 -8 l8 8 L120 126 Z" fill="#fff8e1" stroke="#212529" stroke-width="2" stroke-linejoin="round"/>
         {{/shell}}
@@ -184,4 +221,29 @@
         <path d="M130 28 h11 l-11 11 h11"/>
     </g>
     {{/zzz}}
+    {{#bubbles}}
+    <g class="sp-bubbles" fill="#e7f5ff" stroke="#74c0fc" stroke-width="1.5">
+        <circle class="sp-bubble" cx="30" cy="70" r="7"/>
+        <circle class="sp-bubble" cx="22" cy="46" r="4"/>
+        <circle class="sp-bubble" cx="134" cy="60" r="6"/>
+        <circle class="sp-bubble" cx="142" cy="38" r="3.5"/>
+    </g>
+    {{/bubbles}}
+    {{#confetti}}
+    <g class="sp-confetti" stroke="none">
+        <rect class="sp-bit" x="20" y="22" width="5" height="3" fill="#f03e3e" transform="rotate(20 22 23)"/>
+        <rect class="sp-bit" x="40" y="10" width="5" height="3" fill="#1c7ed6" transform="rotate(-30 42 11)"/>
+        <rect class="sp-bit" x="118" y="14" width="5" height="3" fill="#37b24d" transform="rotate(40 120 15)"/>
+        <rect class="sp-bit" x="138" y="30" width="5" height="3" fill="#f59f00" transform="rotate(-15 140 31)"/>
+        <circle class="sp-bit" cx="30" cy="40" r="2" fill="#ae3ec9"/>
+        <circle class="sp-bit" cx="130" cy="48" r="2" fill="#f03e3e"/>
+    </g>
+    {{/confetti}}
+    {{#notes}}
+    <g class="sp-notes" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+        <g class="sp-note"><ellipse cx="24" cy="56" rx="4.5" ry="3.2" transform="rotate(-20 24 56)" stroke="none"/><path d="M28 55 V36 q7 2 8 9" fill="none"/></g>
+        <g class="sp-note"><ellipse cx="128" cy="46" rx="4.5" ry="3.2" transform="rotate(-20 128 46)" stroke="none"/><path d="M132 45 V26 q7 2 8 9" fill="none"/></g>
+        <g class="sp-note"><ellipse cx="140" cy="84" rx="3.5" ry="2.5" transform="rotate(-20 140 84)" stroke="none"/><path d="M143 83 V69" fill="none"/></g>
+    </g>
+    {{/notes}}
 </svg>
