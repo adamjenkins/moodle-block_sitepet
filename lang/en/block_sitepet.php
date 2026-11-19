@@ -24,6 +24,12 @@
 
 defined('MOODLE_INTERNAL') || die();
 
+$string['activechecks_defaultall'] = 'All';
+$string['activechecks_defaultexcept'] = 'All except {$a}';
+$string['activechecks_desc'] = 'Ticked checks are active: the pet gets ill when they warn. Untick a check and the pet ignores it, whatever it reports.';
+$string['activechecks_summary'] = '{$a->report}: {$a->active} of {$a->total} active';
+$string['activechecksheading'] = 'Active checks';
+$string['activechecksheading_desc'] = 'The pet reads the security, status and performance reports. Open a report below and untick any check the pet should ignore. Some checks warn on every normal site and can never be fixed, so they are off by default: Administrators, Backup of user data (any role besides admin that may back up user data) and XSS trusted users (every editing teacher).';
 $string['alsosuffering'] = 'Also:';
 $string['alt_bedridden'] = '{$a}, a small round creature, lies in bed under a blanket with a thermometer in its mouth.';
 $string['alt_cold'] = '{$a}, a small round creature, shivers in a red scarf with a red nose.';
@@ -49,6 +55,9 @@ $string['alt_tummyache'] = '{$a}, a small round creature, winces with sticking p
 $string['alt_waiting'] = '{$a}, a small round creature, waits calmly with a straight face.';
 $string['checkinterval'] = 'Check-up interval';
 $string['checkinterval_desc'] = 'How often the pet gets a full health check-up. The scheduled task runs on every cron run (each run is one feed); the check-up inside it only runs this often.';
+$string['checks_performance'] = 'Performance checks';
+$string['checks_security'] = 'Security checks';
+$string['checks_status'] = 'Status checks';
 $string['cond_bedridden'] = 'Bedridden';
 $string['cond_cold'] = 'A cold';
 $string['cond_dizzy'] = 'Dizzy';
@@ -141,13 +150,6 @@ $string['hemisphere_desc'] = 'Where the site\'s people are, so the pet dresses f
 $string['hemisphere_none'] = 'No seasons (no seasonal clothes)';
 $string['hemisphere_north'] = 'Northern';
 $string['hemisphere_south'] = 'Southern';
-$string['ignored_desc'] = 'Ticked checks are ignored: they never make the pet ill, whatever they report.';
-$string['ignored_performance'] = 'Performance checks';
-$string['ignored_security'] = 'Security checks';
-$string['ignored_status'] = 'Status checks';
-$string['ignored_summary'] = '{$a->report}: {$a->ignored} of {$a->total} ignored';
-$string['ignoredheading'] = 'Checks to ignore';
-$string['ignoredheading_desc'] = 'The pet reads the security, status and performance reports. Open a report below and tick any check the pet should ignore. Some checks warn on every normal site and can never be fixed, so they are ignored by default: Administrators, Backup of user data (any role besides admin that may back up user data) and XSS trusted users (every editing teacher).';
 $string['input_cron'] = 'Cron (hungry, starving)';
 $string['input_debugging'] = 'Debugging left on (dizzy)';
 $string['input_performance'] = 'Performance checks (tired)';

@@ -12,9 +12,10 @@
   `diary`, scheduled task `send_diary`).
 - Each problem in the list now has a one-line plain-words explanation.
 
-- Any check in the security, status and performance reports can be ignored: the settings list
-  each report's checks in a collapsible section with a tickbox per check. Administrators, Backup
-  of user data and XSS trusted users are ignored by default, since they warn on every normal site.
+- Any check in the security, status and performance reports can be switched off: the *Active
+  checks* settings list each report's checks in a collapsible section, ticked when active.
+  Administrators, Backup of user data and XSS trusted users are off by default, since they warn on
+  every normal site.
 - Newer Moodle releases count only on the site's own branch, by how far behind the site is: one
   point release behind makes the pet excited for a week (it dances: "Update time!"), then sad (with a
   tear) if the site has not updated; two make it grumpy, three or

@@ -213,7 +213,7 @@ final class block_test extends \advanced_testcase {
     }
 
     /**
-     * A check ticked as ignored after the last check-up drops out of the block at once.
+     * A check unticked (made inactive) after the last check-up drops out of the block at once.
      */
     public function test_ignored_check_drops_out_at_once(): void {
         $this->resetAfterTest();

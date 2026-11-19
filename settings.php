@@ -53,12 +53,12 @@ if ($ADMIN->fulltree) {
     ));
 
     $settings->add(new admin_setting_heading(
-        'block_sitepet/ignoredheading',
-        new lang_string('ignoredheading', 'block_sitepet'),
-        new lang_string('ignoredheading_desc', 'block_sitepet')
+        'block_sitepet/activechecksheading',
+        new lang_string('activechecksheading', 'block_sitepet'),
+        new lang_string('activechecksheading_desc', 'block_sitepet')
     ));
     foreach (['security', 'status', 'performance'] as $checktype) {
-        $settings->add(new \block_sitepet\admin\setting_ignoredchecks($checktype));
+        $settings->add(new \block_sitepet\admin\setting_activechecks($checktype));
     }
 
     $settings->add(new admin_setting_configduration(

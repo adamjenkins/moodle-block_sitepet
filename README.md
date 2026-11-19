@@ -30,18 +30,18 @@ be switched off in the settings.
 
 ### Ignoring checks
 
-Under *Checks to ignore* the settings list every check in the security, status and performance
-reports, one collapsible section per report ("Security checks: 3 of 23 ignored"). Tick a check and
-the pet ignores it, whatever it reports; the block drops it at once, without waiting for the next
+Under *Active checks* the settings list every check in the security, status and performance
+reports, one collapsible section per report ("Security checks: 20 of 23 active"). A ticked check is
+active. Untick a check and the pet ignores it, whatever it reports; the block drops it at once, without waiting for the next
 check-up. Three security checks warn on every normal site and can never be fixed, so they are
-ignored by default:
+off (unticked) by default:
 
 - **Administrators**: a list of the site's admins.
 - **Backup of user data**: warns whenever any role besides admin may back up user data (managers
   can, by default).
 - **XSS trusted users**: warns whenever any user may post unfiltered content (every editing teacher).
 
-Untick them to have the pet count them again.
+Tick them to have the pet count them again.
 
 ## Personality and stories
 

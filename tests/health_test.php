@@ -244,19 +244,37 @@ final class health_test extends \advanced_testcase {
         $this->resetAfterTest();
         require_once($CFG->libdir . '/adminlib.php');
 
-        $choices = \block_sitepet\admin\setting_ignoredchecks::check_choices('security');
+        $choices = \block_sitepet\admin\setting_activechecks::check_choices('security');
         $this->assertArrayHasKey('core_riskbackup', $choices);
-        $this->assertArrayNotHasKey('core_debugging', \block_sitepet\admin\setting_ignoredchecks::check_choices('performance'));
+        $this->assertArrayNotHasKey('core_debugging', \block_sitepet\admin\setting_activechecks::check_choices('performance'));
 
-        $setting = new \block_sitepet\admin\setting_ignoredchecks('security');
-        $this->assertSame(array_fill_keys(health::DEFAULT_IGNORED, 1), $setting->get_defaultsetting());
-        $html = $setting->output_html(array_fill_keys(health::DEFAULT_IGNORED, 1));
-        $this->assertStringStartsWith('<details class="block_sitepet-ignoredchecks mb-3">', $html);
-        $this->assertStringContainsString('Security checks: 3 of ' . count($choices) . ' ignored', $html);
-        $this->assertStringContainsString('Backup of user data', $html);
-        // Never saved: the form shows the defaults ticked, as the pet uses them.
-        $this->assertStringContainsString('Security checks: 3 of', $setting->output_html(null));
+        $setting = new \block_sitepet\admin\setting_activechecks('security');
+        $total = count($choices);
+        $active = array_diff_key($choices, array_flip(health::DEFAULT_IGNORED));
+        // Ticked means active: by default every check but the three that always warn.
+        $this->assertSame(array_fill_keys(array_keys($active), 1), $setting->get_defaultsetting());
+        unset_config('ignoredsecurity', 'block_sitepet');
+        $this->assertNull($setting->get_setting());
+        $html = $setting->output_html(null);
+        $this->assertStringStartsWith('<details class="block_sitepet-activechecks mb-3">', $html);
+        $this->assertStringContainsString('Security checks: ' . ($total - 3) . ' of ' . $total . ' active', $html);
+        $this->assertStringContainsString('All except Administrators', $html);
         $this->assertStringContainsString('Security checks: 0 of', $setting->output_html([]));
+
+        // Saving stores the unticked checks as the ignored list, as health::ignored_checks() reads it.
+        $this->assertSame('', $setting->write_setting(['xxxxx' => 1] + array_fill_keys(array_keys($choices), 1)));
+        $this->assertSame('', get_config('block_sitepet', 'ignoredsecurity'));
+        $this->assertSame([], health::ignored_checks());
+        $ticked = array_fill_keys(array_keys($choices), 1);
+        unset($ticked['core_riskbackup']);
+        $setting->write_setting($ticked);
+        $this->assertSame('core_riskbackup', get_config('block_sitepet', 'ignoredsecurity'));
+        $this->assertSame(['core_riskbackup'], health::ignored_checks());
+        $this->assertSame($ticked, $setting->get_setting());
+        // Applying the defaults (as on install) stores the three default-ignored checks.
+        unset_config('ignoredsecurity', 'block_sitepet');
+        $setting->write_setting($setting->get_defaultsetting());
+        $this->assertEqualsCanonicalizing(health::DEFAULT_IGNORED, explode(',', get_config('block_sitepet', 'ignoredsecurity')));
     }
 
     /**
