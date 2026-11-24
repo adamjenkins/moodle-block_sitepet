@@ -177,7 +177,7 @@ class pet implements \renderable, \templatable {
             story::dress($skin, $condition, $this->state, $local, !empty($list));
         }
         $trait = story::get_trait($this->state);
-        $speech = $this->state->timechecked ? story::speech($this->state, $local) : '';
+        $speech = $this->state->timechecked ? story::speech($this->state, $local, !empty($list)) : '';
 
         // The text alternative follows what the pet is wearing.
         $alt = get_string(

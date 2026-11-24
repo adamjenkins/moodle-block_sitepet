@@ -5,6 +5,10 @@ gets hungry, ill or grumpy when housekeeping slips, and happy (with a little hat
 everything is fine. Click the pet to see each problem, with a link to the admin page where
 it can be fixed.
 
+## Requirements
+
+Moodle 5.2 or 5.3. No other plugins and no external services.
+
 ## What the pet notices
 
 | Signal | Condition |

@@ -94,6 +94,19 @@ final class story_test extends \advanced_testcase {
     }
 
     /**
+     * Small talk follows the pet's health: carefree lines only when nothing is wrong.
+     */
+    public function test_small_talk_when_unwell(): void {
+        $this->resetAfterTest();
+        foreach (['2026-11-17 12:00', '2026-11-18 12:00', '2026-11-19 12:00'] as $when) {
+            $local = $this->at($when);
+            $state = $this->checked_state($local->getTimestamp());
+            $this->assertStringNotContainsString('lick me', story::speech($state, $local));
+            $this->assertStringContainsString('lick me', story::speech($state, $local, true));
+        }
+    }
+
+    /**
      * Story 2: a task failing for days in a row is named.
      */
     public function test_failing_task_is_named(): void {

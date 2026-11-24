@@ -442,9 +442,10 @@ class story {
      *
      * @param \stdClass $state state
      * @param \DateTimeImmutable $local viewer's local time
+     * @param bool $unwell whether any problem is showing now
      * @return string plain text, '' for nothing to say
      */
-    public static function speech(\stdClass $state, \DateTimeImmutable $local): string {
+    public static function speech(\stdClass $state, \DateTimeImmutable $local, bool $unwell = false): string {
         $now = $local->getTimestamp();
 
         // News of the last day.
@@ -496,9 +497,12 @@ class story {
         }
 
         // Small talk in character, a different line each day.
-        $trait = self::get_trait($state);
         $line = ((int)$local->format('z')) % 3 + 1;
-        return get_string('say_' . $trait . $line, 'block_sitepet');
+        if ($unwell) {
+            // The carefree lines would contradict the problem list.
+            return get_string('say_unwell' . $line, 'block_sitepet');
+        }
+        return get_string('say_' . self::get_trait($state) . $line, 'block_sitepet');
     }
 
     /**

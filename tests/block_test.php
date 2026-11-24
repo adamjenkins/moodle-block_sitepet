@@ -105,6 +105,9 @@ final class block_test extends \advanced_testcase {
         $html = $this->render_block();
         $this->assertStringContainsString('block_sitepet-explain', $html);
         $this->assertStringContainsString('Without secure cookies, the login cookie can travel over plain HTTP', $html);
+        // Small talk never claims that all is well while a problem is listed, whatever the day.
+        $this->assertStringContainsString('lick me', $html);
+        $this->assertStringNotContainsString('All quiet', $html);
     }
 
     /**
