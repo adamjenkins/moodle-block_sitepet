@@ -7,7 +7,15 @@ it can be fixed.
 
 ## Requirements
 
-Moodle 5.2 or 5.3. No other plugins and no external services.
+Moodle 5.2 or 5.3. No other plugins. The only outside service is api.github.com, asked about
+new Moodle releases (see *New Moodle releases*; set the frequency to Never to turn it off).
+
+## Installation
+
+Copy the plugin to `blocks/sitepet` (under `public/` on Moodle 5.1 and later) and visit
+*Site administration > Notifications*, or install it with Composer:
+
+    composer require adamjenkins/moodle-block_sitepet
 
 ## What the pet notices
 

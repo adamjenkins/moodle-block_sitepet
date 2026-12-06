@@ -1,5 +1,11 @@
 # Changes
 
+## 0.2.1 (2026-12-06)
+
+- Adds `composer.json`, so the plugin can be installed from Packagist as
+  `adamjenkins/moodle-block_sitepet`. No change to the plugin itself; everything in 0.2.0 below still applies.
+- README: installation steps, and the requirements now name api.github.com, which 0.2.0 started using.
+
 ## 0.2.0 (2026-12-06)
 
 - New: the pet watches moodle/moodle on GitHub for new releases on the site's own branch (a 5.3

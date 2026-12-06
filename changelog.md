@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.2.1] - 2026-12-06
+
+### Added
+
+- `composer.json` for Packagist (`adamjenkins/moodle-block_sitepet`). No change to the plugin's behaviour.
+
+### Fixed
+
+- README said the plugin uses no external services; since 0.2.0 it asks api.github.com about new releases.
+
 ## [0.2.0] - 2026-12-06
 
 ### Added
