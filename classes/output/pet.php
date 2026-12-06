@@ -18,6 +18,7 @@ namespace block_sitepet\output;
 
 use block_sitepet\local\health;
 use block_sitepet\local\notifier;
+use block_sitepet\local\releasewatch;
 use block_sitepet\local\state;
 use block_sitepet\local\story;
 
@@ -191,6 +192,8 @@ class pet implements \renderable, \templatable {
             }
         }
 
+        $release = releasewatch::announcement();
+
         return (object)[
             'domid' => \html_writer::random_id('block_sitepet'),
             'condition' => $condition,
@@ -214,6 +217,10 @@ class pet implements \renderable, \templatable {
             'checkedtext' => $this->checked_text(),
             'hasrecent' => !empty($recent),
             'recent' => $recent,
+            'hasrelease' => $release !== null,
+            'releasetext' => $release === null ? '' : get_string('releaseannounce', 'block_sitepet', $release),
+            'releaseurl' => $release === null ? '' : releasewatch::notes_url($release)->out(false),
+            'releaselinktext' => $release === null ? '' : get_string('releasenoteslink', 'block_sitepet', $release),
         ];
     }
 

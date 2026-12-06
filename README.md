@@ -93,6 +93,34 @@ report.
 - When the pet becomes ill (a serious or critical problem), site administrators get a
   notification, "Your Moodle is feeling poorly", at most once per throttle period.
 
+## New Moodle releases
+
+Since 0.2.0 the pet watches the moodle/moodle repository on GitHub for new releases on the
+site's own branch: a site on 5.3 hears only about 5.3.x, and betas and release candidates
+are ignored. When one appears, every site administrator gets a notification ("Hey! Moodle
+5.3.3 is out!", message provider `newrelease`, so each admin chooses how it arrives), and the
+block announces it above the pet until a newer release replaces it or the site runs that
+version or a later one. The watched repository is fixed; it cannot be changed.
+
+- The first check after installing or upgrading to 0.2.0, and the first check after the site
+  moves to another branch, only remembers the releases that already exist. Nothing is
+  announced, so administrators are not flooded with old releases.
+- Setting *Check for new Moodle releases* (*Site administration > Plugins > Blocks > Site
+  pet*): Never, or every 15 minutes up to once a day; once an hour by default. Choose Never
+  on a server that cannot reach GitHub.
+- **Rate limit.** GitHub allows 60 unauthenticated requests an hour per server address, shared
+  with any other software on it. Each check is exactly one request, because GitHub's
+  "matching refs" endpoint returns every tag of the branch (`v5.3.`) in one unpaginated
+  response. The scheduled task `watch_releases` runs every 5 minutes, but asks GitHub only when
+  a check is due, and it logs every request before sending it and makes none while 30 have been
+  made in the past hour, whatever the task's schedule is set to in *Scheduled tasks*. When
+  GitHub answers 403 or 429, or says the address has no requests left, the pet waits until
+  GitHub's reset time (at most a day).
+- When GitHub cannot be reached, the repository is not found or the answer is not understood,
+  the task logs it and tries again at the next check; errors never produce a notification.
+- This feature is separate from the existing pet moods about being behind (the dancing
+  "Update time!" pet comes from Moodle's own update checker), so both can show at once.
+
 ## Placement and access
 
 Add the block to the Dashboard or to the site home. Only users with `block/sitepet:view` in
@@ -116,7 +144,10 @@ as text, and animations only play when the user has not asked for reduced motion
 
 ## Privacy
 
-The plugin stores site-level state only, no personal data.
+The plugin stores site-level state only, no personal data. To hear about new Moodle releases
+it calls api.github.com, sending only the public repository name moodle/moodle and the site's
+branch (as the tag prefix, such as `v5.3.`), and stores only the releases seen and the times of
+its own requests.
 
 ## Licence
 

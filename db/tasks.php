@@ -47,4 +47,15 @@ $tasks = [
         'month' => '*',
         'dayofweek' => '1',
     ],
+    [
+        // New Moodle releases on GitHub. The task runs often; the frequency setting and a cap of
+        // 30 requests an hour decide whether GitHub is actually asked.
+        'classname' => '\\block_sitepet\\task\\watch_releases',
+        'blocking' => 0,
+        'minute' => '*/5',
+        'hour' => '*',
+        'day' => '*',
+        'month' => '*',
+        'dayofweek' => '*',
+    ],
 ];

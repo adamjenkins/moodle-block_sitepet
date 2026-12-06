@@ -1,5 +1,24 @@
 # Changelog
 
+## [0.2.0] - 2026-12-06
+
+### Added
+
+- Watches moodle/moodle on GitHub for new releases on the site's own branch (a 5.3 site hears only
+  about 5.3.x; betas and release candidates are ignored). Site administrators are notified (message
+  provider `newrelease`) and the block announces the release ("Hey! Moodle 5.3.3 is out! You might
+  want to upgrade.") until a newer one replaces it or the site runs it. The first check only
+  remembers the releases that already exist, so nothing old is announced.
+- Setting *Check for new Moodle releases* (Never, or 15 minutes to a day; hourly by default) and
+  scheduled task `watch_releases`.
+- At most 30 GitHub requests an hour, enforced by the task whatever its schedule; one request per
+  check. Rate limits (403/429), unreachable GitHub and unexpected answers are logged and retried at
+  the next check, never announced.
+
+### Changed
+
+- The privacy description names api.github.com and what is sent to it.
+
 ## [0.1.0] - 2026-12-06
 
 ### Added

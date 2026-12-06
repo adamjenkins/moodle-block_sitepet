@@ -234,6 +234,30 @@ final class block_test extends \advanced_testcase {
     }
 
     /**
+     * A new release on the site's branch is announced above the pet, with a link to its release notes.
+     */
+    public function test_new_release_is_announced(): void {
+        global $CFG;
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        $this->make_healthy();
+        $CFG->branch = '503';
+        $CFG->release = '5.3.1 (Build: 20261117)';
+        set_config('releasewatch', json_encode(['branch' => '5.3', 'seen' => ['5.3.0', '5.3.1', '5.3.2'],
+            'announce' => '5.3.2']), 'block_sitepet');
+
+        $html = $this->render_block();
+        $this->assertStringContainsString('block_sitepet-release', $html);
+        $this->assertStringContainsString('Hey! Moodle 5.3.2 is out! You might want to upgrade.', $html);
+        $this->assertStringContainsString('href="https://moodledev.io/general/releases/5.3/5.3.2"', $html);
+        $this->assertStringContainsString('Byte is happy.', $html);
+        $this->assertStringNotContainsString('[[', $html);
+
+        $CFG->release = '5.3.2 (Build: 20261207)';
+        $this->assertStringNotContainsString('block_sitepet-release', $this->render_block());
+    }
+
+    /**
      * Users without block/sitepet:view see nothing, so the block is hidden.
      */
     public function test_hidden_from_non_admins(): void {

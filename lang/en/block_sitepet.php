@@ -167,6 +167,7 @@ $string['lastcheckupjustnow'] = 'Last check-up just now';
 $string['logmaxrows'] = 'Log store size limit (rows)';
 $string['logmaxrows_desc'] = 'The pet is sluggish when the standard log holds more than about this many rows. 0 turns the log check off.';
 $string['messageprovider:diary'] = 'The site pet\'s weekly diary';
+$string['messageprovider:newrelease'] = 'A new Moodle release is out';
 $string['messageprovider:petill'] = 'The site pet is ill';
 $string['nocheckupyet'] = 'Waiting for the first check-up (it runs with cron).';
 $string['notify'] = 'Notify administrators';
@@ -187,7 +188,7 @@ $string['personalityheading'] = 'Personality';
 $string['petname'] = 'Pet name';
 $string['petname_desc'] = 'The name the pet answers to.';
 $string['pluginname'] = 'Site pet';
-$string['privacy:metadata'] = 'The site pet block stores only site-level health information, no personal data. Notifications to administrators are stored by the core messaging system.';
+$string['privacy:metadata'] = 'The site pet block stores only site-level health information, no personal data. Notifications to administrators are stored by the core messaging system. To hear about new Moodle releases it asks api.github.com for the tags of the public repository moodle/moodle: only that repository name and the site\'s Moodle branch are sent, and only the versions seen are stored.';
 $string['problem_checkperformance'] = 'Performance check: {$a}';
 $string['problem_checksecurity'] = 'Security check: {$a}';
 $string['problem_checkstatus'] = 'Status check: {$a}';
@@ -204,6 +205,19 @@ $string['problem_logstore'] = 'The standard log holds about {$a} rows';
 $string['problem_pluginupdates'] = 'Plugin updates available: {$a}';
 $string['problem_upgradepending'] = 'A Moodle upgrade is pending';
 $string['recentdays'] = 'Recent days:';
+$string['releaseannounce'] = 'Hey! Moodle {$a} is out! You might want to upgrade.';
+$string['releasebody'] = '{$a->name} here. Hey! Moodle {$a->version} is out! You might want to upgrade.
+
+This site runs Moodle {$a->running}.
+
+Release notes: {$a->notes}';
+$string['releaseintro'] = '{$a->name} here. Hey! Moodle {$a->version} is out! You might want to upgrade. This site runs Moodle {$a->running}.';
+$string['releasenotes'] = 'Moodle {$a} release notes';
+$string['releasenoteslink'] = 'What\'s new in {$a}';
+$string['releasesubject'] = 'Hey! Moodle {$a} is out!';
+$string['releasewatchfrequency'] = 'Check for new Moodle releases';
+$string['releasewatchfrequency_desc'] = 'How often the pet asks GitHub (api.github.com) whether moodle/moodle has a new release on this site\'s own branch: a site on 5.3 hears only about 5.3.x, and betas and release candidates are ignored. Site administrators get a notification and the pet announces the release in the block until the site is upgraded. Each check is one request, and only the public name moodle/moodle and the branch are sent. The pet never makes more than {$a} requests an hour, whatever the scheduled task\'s timing is set to, which leaves the rest of GitHub\'s limit (60 an hour per server address) for other software. Choose Never if this server cannot reach GitHub.';
+$string['releasewatchheading'] = 'New Moodle releases';
 $string['say_age100'] = 'I\'m 100 days old today!';
 $string['say_anxious1'] = 'Is everything all right? It feels like something is about to break.';
 $string['say_anxious2'] = 'I checked the security report twice today. Just in case.';
@@ -275,6 +289,7 @@ $string['streakday'] = '{$a} day';
 $string['streakdays'] = '{$a} days';
 $string['taskcheckhealth'] = 'Site pet health check-up';
 $string['tasksenddiary'] = 'Site pet weekly diary';
+$string['taskwatchreleases'] = 'Watch for new Moodle releases';
 $string['thresholdsheading'] = 'Thresholds';
 $string['trait_anxious'] = 'Anxious';
 $string['trait_confident'] = 'Confident';

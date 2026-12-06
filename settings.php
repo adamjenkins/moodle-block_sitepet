@@ -162,6 +162,24 @@ if ($ADMIN->fulltree) {
     ));
 
     $settings->add(new admin_setting_heading(
+        'block_sitepet/releasewatchheading',
+        new lang_string('releasewatchheading', 'block_sitepet'),
+        ''
+    ));
+
+    $choices = [];
+    foreach (\block_sitepet\local\releasewatch::FREQUENCIES as $seconds) {
+        $choices[$seconds] = $seconds ? format_time($seconds) : new lang_string('never');
+    }
+    $settings->add(new admin_setting_configselect(
+        'block_sitepet/releasewatchfrequency',
+        new lang_string('releasewatchfrequency', 'block_sitepet'),
+        new lang_string('releasewatchfrequency_desc', 'block_sitepet', \block_sitepet\local\releasewatch::MAX_REQUESTS_PER_HOUR),
+        \block_sitepet\local\releasewatch::DEFAULT_FREQUENCY,
+        $choices
+    ));
+
+    $settings->add(new admin_setting_heading(
         'block_sitepet/personalityheading',
         new lang_string('personalityheading', 'block_sitepet'),
         ''

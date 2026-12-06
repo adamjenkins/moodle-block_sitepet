@@ -122,6 +122,28 @@ summary.block_sitepet-summary::-webkit-details-marker {
     transform: rotate(45deg);
 }
 
+.block_sitepet-release {
+    margin: 0 auto;
+    max-width: 22rem;
+    padding: .4rem .7rem;
+    border: 2px dashed var(--bs-success-border-subtle, #a3cfbb);
+    border-radius: .75rem;
+    background: var(--bs-success-bg-subtle, #d1e7dd);
+    color: var(--bs-success-text-emphasis, #0a3622);
+    text-align: center;
+    overflow-wrap: anywhere;
+}
+
+.block_sitepet-releasetext {
+    display: block;
+    font-weight: bold;
+}
+
+.block_sitepet-release a {
+    color: inherit;
+    text-decoration: underline;
+}
+
 .block_sitepet-explain {
     margin-left: .25rem;
 }

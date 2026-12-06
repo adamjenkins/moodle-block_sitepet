@@ -1,0 +1,341 @@
+<?php
+// This file is part of Moodle - http://moodle.org/
+//
+// Moodle is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Moodle is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+
+namespace block_sitepet\local;
+
+/**
+ * Watches moodle/moodle on GitHub for new point releases on the site's own branch.
+ *
+ * One check is exactly one request: GitHub's "matching refs" endpoint returns every tag that starts
+ * with a prefix (v5.3.) in one unpaginated response, so the hundreds of other tags are never fetched.
+ * Every request is logged before it is sent, and no request is made while 30 have been made in the
+ * last hour, half of GitHub's unauthenticated limit of 60 an hour per address. Only the branch, the
+ * versions already seen, the announced version and the request times are stored (plugin config).
+ *
+ * @package    block_sitepet
+ * @copyright  2026 Adam Jenkins <adam@wisecat.net>
+ * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
+class releasewatch {
+    /** @var int Most GitHub requests SitePet makes in any hour. */
+    const MAX_REQUESTS_PER_HOUR = 30;
+
+    /** @var string The watched repository (fixed). */
+    const REPO = 'moodle/moodle';
+
+    /** @var string API address; the tag prefix is appended. */
+    const API = 'https://api.github.com/repos/moodle/moodle/git/matching-refs/tags/';
+
+    /** @var int Default check frequency (seconds); 0 means never. */
+    const DEFAULT_FREQUENCY = HOURSECS;
+
+    /** @var int[] The frequencies offered in the settings (seconds; 0 = never). */
+    const FREQUENCIES = [0, 15 * MINSECS, 30 * MINSECS, HOURSECS, 3 * HOURSECS, 6 * HOURSECS, 12 * HOURSECS, DAYSECS];
+
+    /**
+     * The site's branch as "major.minor" (503 is 5.3), or null if unknown.
+     *
+     * @return string|null
+     */
+    public static function site_branch(): ?string {
+        global $CFG;
+        $branch = (int)($CFG->branch ?? 0);
+        if ($branch < 100) {
+            return null;
+        }
+        return intdiv($branch, 100) . '.' . ($branch % 100);
+    }
+
+    /**
+     * The Moodle version the site runs, as "x.y.z" ("5.3.1+ (Build: ...)" is 5.3.1).
+     *
+     * @return string
+     */
+    public static function running_version(): string {
+        global $CFG;
+        if (preg_match('/^(\d+)\.(\d+)(?:\.(\d+))?/', (string)($CFG->release ?? ''), $m)) {
+            return $m[1] . '.' . $m[2] . '.' . ($m[3] ?? '0');
+        }
+        return '0.0.0';
+    }
+
+    /**
+     * How often to check, in seconds; 0 means never.
+     *
+     * @return int
+     */
+    public static function frequency(): int {
+        $value = get_config('block_sitepet', 'releasewatchfrequency');
+        if ($value === false || $value === '' || $value === null) {
+            return self::DEFAULT_FREQUENCY;
+        }
+        $value = (int)$value;
+        // A value from anywhere but the settings form (CLI, database) is held to the offered choices.
+        if (!in_array($value, self::FREQUENCIES, true)) {
+            return self::DEFAULT_FREQUENCY;
+        }
+        return $value;
+    }
+
+    /**
+     * The stored watch data.
+     *
+     * @return \stdClass
+     */
+    public static function load(): \stdClass {
+        $data = (object)[
+            'branch' => '',
+            'seen' => [],
+            'announce' => '',
+            'lastcheck' => 0,
+            'requests' => [],
+            'pauseduntil' => 0,
+        ];
+        $stored = json_decode((string)get_config('block_sitepet', 'releasewatch'), true);
+        if (is_array($stored)) {
+            foreach ($stored as $key => $value) {
+                if (property_exists($data, $key)) {
+                    $data->$key = $value;
+                }
+            }
+        }
+        $data->seen = is_array($data->seen) ? array_values(array_map('strval', $data->seen)) : [];
+        $data->requests = is_array($data->requests) ? array_values(array_map('intval', $data->requests)) : [];
+        return $data;
+    }
+
+    /**
+     * Store the watch data.
+     *
+     * @param \stdClass $data data
+     */
+    public static function save(\stdClass $data): void {
+        set_config('releasewatch', json_encode($data), 'block_sitepet');
+    }
+
+    /**
+     * Requests made in the hour before $now.
+     *
+     * @param \stdClass $data data (pruned in place)
+     * @param int $now current time
+     * @return int
+     */
+    public static function requests_in_last_hour(\stdClass $data, int $now): int {
+        $data->requests = array_values(array_filter($data->requests, fn($t) => $t > $now - HOURSECS && $t <= $now));
+        return count($data->requests);
+    }
+
+    /**
+     * The stable versions of one branch among GitHub refs, sorted oldest first.
+     *
+     * Pre-releases (v5.3.0-beta, -rc1) and other branches are ignored.
+     *
+     * @param array $refs decoded refs (each with a "ref" such as "refs/tags/v5.3.2")
+     * @param string $branch "major.minor"
+     * @return string[]
+     */
+    public static function versions_from_refs(array $refs, string $branch): array {
+        $versions = [];
+        $pattern = '/^refs\/tags\/v' . preg_quote($branch, '/') . '\.(\d+)$/';
+        foreach ($refs as $ref) {
+            if (is_array($ref) && isset($ref['ref']) && preg_match($pattern, (string)$ref['ref'], $m)) {
+                $versions[] = $branch . '.' . (int)$m[1];
+            }
+        }
+        $versions = array_values(array_unique($versions));
+        usort($versions, 'version_compare');
+        return $versions;
+    }
+
+    /**
+     * Check GitHub if a check is due. Never sends more than MAX_REQUESTS_PER_HOUR requests an hour.
+     *
+     * @param int $now current time
+     * @return string what happened, for the task log
+     */
+    public static function run(int $now): string {
+        $frequency = self::frequency();
+        if ($frequency === 0) {
+            return 'Release watch is off.';
+        }
+        $branch = self::site_branch();
+        if ($branch === null) {
+            return 'Release watch: the site branch is unknown.';
+        }
+        $data = self::load();
+        if ($now < (int)$data->pauseduntil) {
+            return 'Release watch: GitHub asked us to wait until ' . userdate((int)$data->pauseduntil) . '.';
+        }
+        // A little slack, so a check due "in an hour" is not pushed to the next task run by cron jitter.
+        if ($data->lastcheck && $now - (int)$data->lastcheck < $frequency - 30) {
+            return 'Release watch: no check due.';
+        }
+        if (self::requests_in_last_hour($data, $now) >= self::MAX_REQUESTS_PER_HOUR) {
+            self::save($data);
+            return 'Release watch: ' . self::MAX_REQUESTS_PER_HOUR . ' GitHub requests in the last hour; skipped.';
+        }
+
+        // The request counts from the moment it is attempted, whatever happens to it.
+        $data->requests[] = $now;
+        $data->lastcheck = $now;
+        self::save($data);
+
+        $url = self::API . 'v' . $branch . '.';
+        try {
+            $client = \core\di::get(\core\http_client::class);
+            $response = $client->get($url, [
+                'http_errors' => false,
+                'timeout' => 15,
+                'allow_redirects' => false,
+                'headers' => [
+                    'Accept' => 'application/vnd.github+json',
+                    'User-Agent' => 'Moodle block_sitepet',
+                ],
+            ]);
+        } catch (\Throwable $e) {
+            return 'Release watch: could not reach GitHub (' . $e->getMessage() . '); will try again next time.';
+        }
+
+        $status = $response->getStatusCode();
+        $remaining = $response->getHeaderLine('X-RateLimit-Remaining');
+        $reset = (int)$response->getHeaderLine('X-RateLimit-Reset');
+        if ($status === 403 || $status === 429 || ($remaining !== '' && (int)$remaining === 0)) {
+            // Rate-limited, or this was the address's last request: wait as GitHub says (an hour if it does not say).
+            $retryafter = (int)$response->getHeaderLine('Retry-After');
+            $until = $retryafter > 0 ? $now + $retryafter : ($reset > $now ? $reset : $now + HOURSECS);
+            $data->pauseduntil = min($until, $now + DAYSECS);
+            self::save($data);
+            if ($status === 403 || $status === 429) {
+                return "Release watch: GitHub rate limit (HTTP {$status}); paused until " . userdate($data->pauseduntil) . '.';
+            }
+        }
+        if ($status === 404) {
+            return 'Release watch: GitHub says ' . self::REPO . ' was not found (HTTP 404); will try again next time.';
+        }
+        if ($status !== 200) {
+            return "Release watch: GitHub answered HTTP {$status}; will try again next time.";
+        }
+        $refs = json_decode((string)$response->getBody(), true);
+        if (!is_array($refs) || ($refs !== [] && !array_is_list($refs))) {
+            return 'Release watch: GitHub sent something unexpected; will try again next time.';
+        }
+
+        $versions = self::versions_from_refs($refs, $branch);
+        if ($data->branch !== $branch) {
+            // First check, or the site moved to another branch: remember what exists, announce nothing.
+            $data->branch = $branch;
+            $data->seen = $versions;
+            $data->announce = '';
+            self::save($data);
+            return 'Release watch: first look at Moodle ' . $branch . ' (' . count($versions) . ' release(s)); nothing announced.';
+        }
+
+        $running = self::running_version();
+        $new = [];
+        foreach (array_diff($versions, $data->seen) as $version) {
+            if (version_compare($version, $running, '>')) {
+                $new[] = $version;
+            }
+        }
+        $data->seen = array_values(array_unique(array_merge($data->seen, $versions)));
+        usort($data->seen, 'version_compare');
+        usort($new, 'version_compare');
+        foreach ($new as $version) {
+            if ($data->announce === '' || version_compare($version, $data->announce, '>')) {
+                $data->announce = $version;
+            }
+        }
+        self::save($data);
+
+        $sent = 0;
+        foreach ($new as $version) {
+            $sent += self::notify($version);
+        }
+        if (!$new) {
+            return 'Release watch: no new Moodle ' . $branch . ' release.';
+        }
+        return 'Release watch: new Moodle release(s) ' . implode(', ', $new) . "; {$sent} notification(s) sent.";
+    }
+
+    /**
+     * The version the block should announce, or null.
+     *
+     * It stays until a newer release replaces it, or until the site runs that version or a later one.
+     *
+     * @return string|null
+     */
+    public static function announcement(): ?string {
+        if (self::frequency() === 0) {
+            return null;
+        }
+        $data = self::load();
+        if ($data->announce === '' || $data->branch !== self::site_branch()) {
+            return null;
+        }
+        if (!version_compare($data->announce, self::running_version(), '>')) {
+            return null;
+        }
+        return $data->announce;
+    }
+
+    /**
+     * The release notes page for a version.
+     *
+     * @param string $version "x.y.z"
+     * @return \moodle_url
+     */
+    public static function notes_url(string $version): \moodle_url {
+        [$major, $minor] = explode('.', $version);
+        return new \moodle_url("https://moodledev.io/general/releases/{$major}.{$minor}/{$version}");
+    }
+
+    /**
+     * Tell every site administrator about one new release.
+     *
+     * @param string $version "x.y.z"
+     * @return int administrators notified
+     */
+    protected static function notify(string $version): int {
+        $notes = self::notes_url($version)->out(false);
+        $a = (object)[
+            'name' => notifier::pet_name(),
+            'version' => $version,
+            'running' => self::running_version(),
+            'notes' => $notes,
+        ];
+        $sent = 0;
+        foreach (get_admins() as $admin) {
+            $message = new \core\message\message();
+            $message->component = 'block_sitepet';
+            $message->name = 'newrelease';
+            $message->userfrom = \core_user::get_noreply_user();
+            $message->userto = $admin;
+            $message->subject = get_string('releasesubject', 'block_sitepet', $version);
+            $message->fullmessage = get_string('releasebody', 'block_sitepet', $a);
+            $message->fullmessageformat = FORMAT_PLAIN;
+            $message->fullmessagehtml = \html_writer::tag('p', s(get_string('releaseintro', 'block_sitepet', $a))) .
+                \html_writer::tag('p', \html_writer::link($notes, s(get_string('releasenotes', 'block_sitepet', $version))));
+            $message->smallmessage = get_string('releasesubject', 'block_sitepet', $version);
+            $message->notification = 1;
+            $message->contexturl = $notes;
+            $message->contexturlname = get_string('releasenotes', 'block_sitepet', $version);
+            if (message_send($message)) {
+                $sent++;
+            }
+        }
+        return $sent;
+    }
+}

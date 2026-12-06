@@ -1,29 +1,15 @@
 # Changes
 
-## 0.1.0 (2026-12-06)
+## 0.2.0 (2026-12-06)
 
-The first release. Watching GitHub for new Moodle releases is not in this version; it arrives in 0.2.0.
-
-
-- A site-health pet block for administrators, driven by the Check API (security, status,
-  performance) plus direct checks for cron, debugging, upgrades, plugin updates, disk space and
-  log size; growth stages from healthy streaks; throttled "feeling poorly" notifications to
-  administrators.
-- Personality and stories: the pet remembers cron outages (and forgives), names tasks that keep
-  failing, gets rounder as the disk fills, nags about old plugin updates and has a bath when they
-  are done, notices record and quiet days, sends late-night admins to bed, thanks you for fixes and
-  remembers problems that come back, celebrates streaks, its 100th day and birthdays, and dresses for
-  the season (setting *Hemisphere*). It talks in a speech bubble and grows a trait (anxious,
-  confident, eager or easy-going).
-- Weekly diary to site administrators every Monday (setting *Weekly diary*, message provider
-  `diary`, scheduled task `send_diary`).
-- Each problem in the list has a one-line plain-words explanation.
-- Any check in the security, status and performance reports can be switched off: the *Active
-  checks* settings list each report's checks in a collapsible section, ticked when active.
-  Administrators, Backup of user data and XSS trusted users are off by default, since they warn on
-  every normal site.
-- Newer Moodle releases count only on the site's own branch, by how far behind the site is: one
-  point release behind makes the pet excited for a week (it dances: "Update time!"), then sad (with a
-  tear) if the site has not updated; two make it grumpy, three or
-  more give it a cold. A new major version (5.3 on the latest 5.2) does not count.
-- Requires Moodle 5.2 or 5.3.
+- New: the pet watches moodle/moodle on GitHub for new releases on the site's own branch (a 5.3
+  site hears only about 5.3.x; betas and release candidates are ignored). Every site administrator
+  gets a notification (new message provider `newrelease`) and the block announces it: "Hey! Moodle
+  5.3.3 is out! You might want to upgrade." The announcement stays until a newer release replaces it
+  or the site is upgraded to it. The first check only remembers the releases that already exist.
+- New setting *Check for new Moodle releases*: Never, or every 15 minutes to once a day (hourly by
+  default). New scheduled task `watch_releases`.
+- At most 30 requests an hour to api.github.com, whatever the scheduled task's timing (each check is
+  one request). When GitHub rate-limits or cannot be reached, the pet logs it and tries again later.
+- Only the public repository name moodle/moodle and the branch are sent to GitHub; the privacy
+  description says so.

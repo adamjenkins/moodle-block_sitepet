@@ -24,9 +24,9 @@
 
 defined('MOODLE_INTERNAL') || die();
 
-$plugin->version   = 2026111800;
+$plugin->version   = 2026120600;
 $plugin->requires  = 2026042000; // Moodle 5.2+.
 $plugin->supported = [502, 503];
 $plugin->component = 'block_sitepet';
 $plugin->maturity  = MATURITY_BETA;
-$plugin->release   = '0.1.0';
+$plugin->release   = '0.2.0';
