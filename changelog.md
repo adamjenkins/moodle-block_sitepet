@@ -1,6 +1,9 @@
 # Changelog
 
-## 0.1.0
+## [0.1.0] - 2026-12-06
+
+### Added
+
 
 - A site-health pet block for administrators, driven by the Check API (security, status,
   performance) plus direct checks for cron, debugging, upgrades, plugin updates, disk space and

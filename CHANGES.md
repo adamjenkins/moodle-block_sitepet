@@ -1,6 +1,9 @@
 # Changes
 
-## 0.1.0
+## 0.1.0 (2026-12-06)
+
+The first release. Watching GitHub for new Moodle releases is not in this version; it arrives in 0.2.0.
+
 
 - A site-health pet block for administrators, driven by the Check API (security, status,
   performance) plus direct checks for cron, debugging, upgrades, plugin updates, disk space and
