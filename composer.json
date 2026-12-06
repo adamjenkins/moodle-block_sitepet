@@ -1,0 +1,19 @@
+{
+    "name": "adamjenkins/moodle-block_sitepet",
+    "description": "A Moodle block for site administrators: a virtual pet whose health shows the site's health (cron, security, status and performance checks, updates, disk and logs), and which announces new Moodle releases on the site's branch",
+    "type": "moodle-block",
+    "keywords": ["moodle", "block", "site health", "administration"],
+    "homepage": "https://github.com/adamjenkins/moodle-block_sitepet",
+    "support": {
+        "issues": "https://github.com/adamjenkins/moodle-block_sitepet/issues",
+        "source": "https://github.com/adamjenkins/moodle-block_sitepet"
+    },
+    "require": {
+        "moodle/moodle": ">=5.2 <5.4",
+        "moodle/composer-installer": "^1.0"
+    },
+    "extra": {
+        "installer-name": "sitepet"
+    },
+    "license": "GPL-3.0-or-later"
+}
