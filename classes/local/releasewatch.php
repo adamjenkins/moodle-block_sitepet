@@ -362,10 +362,11 @@ class releasewatch {
         $format = get_string('strftimedatetimeshort', 'langconfig');
         $a = (object)[
             'time' => userdate((int)$data->lastcheck, $format),
-            'branch' => $data->branch,
+            'branch' => s($data->branch),
             'newest' => $data->newest,
             'running' => self::running_version(),
-            'detail' => $data->lastdetail,
+            // Core prints the settings heading description as HTML, and the detail is an error text from the network.
+            'detail' => s($data->lastdetail),
             'failures' => (int)$data->failures,
             'until' => userdate((int)$data->pauseduntil, $format),
         ];

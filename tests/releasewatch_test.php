@@ -126,6 +126,18 @@ final class releasewatch_test extends \advanced_testcase {
     }
 
     /**
+     * The status line is printed as HTML on the settings page (core's heading template), so the stored error text
+     * is escaped in it.
+     */
+    public function test_status_text_escapes_error_detail(): void {
+        set_config('releasewatch', json_encode(['branch' => '5.3', 'lastcheck' => time(), 'lastresult' => 'unreachable',
+            'lastdetail' => 'Theo &amp; <b>proxy</b>', 'failures' => 1]), 'block_sitepet');
+        $text = releasewatch::status_text();
+        $this->assertStringContainsString('could not reach GitHub (Theo &amp;amp; &lt;b&gt;proxy&lt;/b&gt;)', $text);
+        $this->assertStringNotContainsString('<b>', $text);
+    }
+
+    /**
      * Only the site's branch counts; tags of other branches never reach it, and old ones are not announced.
      */
     public function test_only_running_branch_counts(): void {
