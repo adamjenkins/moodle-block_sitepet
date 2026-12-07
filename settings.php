@@ -164,7 +164,8 @@ if ($ADMIN->fulltree) {
     $settings->add(new admin_setting_heading(
         'block_sitepet/releasewatchheading',
         new lang_string('releasewatchheading', 'block_sitepet'),
-        ''
+        // The outcome of the last check, so an administrator can see the watch is working (or why it is not).
+        \block_sitepet\local\releasewatch::status_text()
     ));
 
     $choices = [];

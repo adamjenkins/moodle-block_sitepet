@@ -110,9 +110,15 @@ are ignored. When one appears, every site administrator gets a notification ("He
 block announces it above the pet until a newer release replaces it or the site runs that
 version or a later one. The watched repository is fixed; it cannot be changed.
 
-- The first check after installing or upgrading to 0.2.0, and the first check after the site
-  moves to another branch, only remembers the releases that already exist. Nothing is
-  announced, so administrators are not flooded with old releases.
+- The first check after installing, and the first check after the site moves to another
+  branch, remembers the releases that already exist. Since 0.2.2 it announces the newest of
+  them if it is newer than the site (a 5.3.1 site hears about 5.3.2 at once); older ones are
+  never announced, so administrators are not flooded with old releases.
+- While a newer release waits and the pet is otherwise well, it dances: "Byte is ready to get
+  ahead of the game: Moodle 5.3.2 is out!" instead of "Byte is happy."
+- Since 0.2.2 the settings page shows the outcome of the last check under *New Moodle
+  releases* ("Last check …: OK. The newest Moodle 5.3 release on GitHub is 5.3.2; this site
+  runs 5.3.1.", or the error), so an administrator can see the watch is working.
 - Setting *Check for new Moodle releases* (*Site administration > Plugins > Blocks > Site
   pet*): Never, or every 15 minutes up to once a day; once an hour by default. Choose Never
   on a server that cannot reach GitHub.
@@ -126,6 +132,9 @@ version or a later one. The watched repository is fixed; it cannot be changed.
   GitHub's reset time (at most a day).
 - When GitHub cannot be reached, the repository is not found or the answer is not understood,
   the task logs it and tries again at the next check; errors never produce a notification.
+  After 3 failed checks in a row the block says so ("Byte can't check GitHub for new Moodle
+  releases: the last 3 checks failed.") with a link to the setting, where the checks can be
+  set to Never. A rate limit is not counted as a failure; a successful check clears it.
 - This feature is separate from the existing pet moods about being behind (the dancing
   "Update time!" pet comes from Moodle's own update checker), so both can show at once.
 

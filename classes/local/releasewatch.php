@@ -23,7 +23,8 @@ namespace block_sitepet\local;
  * with a prefix (v5.3.) in one unpaginated response, so the hundreds of other tags are never fetched.
  * Every request is logged before it is sent, and no request is made while 30 have been made in the
  * last hour, half of GitHub's unauthenticated limit of 60 an hour per address. Only the branch, the
- * versions already seen, the announced version and the request times are stored (plugin config).
+ * versions already seen, the announced version, the request times and the outcome of the last check
+ * (result, short detail, failures in a row, newest version) are stored (plugin config).
  *
  * @package    block_sitepet
  * @copyright  2026 Adam Jenkins <adam@wisecat.net>
@@ -41,6 +42,12 @@ class releasewatch {
 
     /** @var int Default check frequency (seconds); 0 means never. */
     const DEFAULT_FREQUENCY = HOURSECS;
+
+    /** @var int Failed checks in a row before the block says it cannot check GitHub. */
+    const FAILURES_BEFORE_WARNING = 3;
+
+    /** @var string[] Check results that count as a failure. */
+    const FAILED_RESULTS = ['unreachable', 'httperror', 'unexpected'];
 
     /** @var int[] The frequencies offered in the settings (seconds; 0 = never). */
     const FREQUENCIES = [0, 15 * MINSECS, 30 * MINSECS, HOURSECS, 3 * HOURSECS, 6 * HOURSECS, 12 * HOURSECS, DAYSECS];
@@ -103,6 +110,10 @@ class releasewatch {
             'lastcheck' => 0,
             'requests' => [],
             'pauseduntil' => 0,
+            'lastresult' => '',
+            'lastdetail' => '',
+            'failures' => 0,
+            'newest' => '',
         ];
         $stored = json_decode((string)get_config('block_sitepet', 'releasewatch'), true);
         if (is_array($stored)) {
@@ -114,6 +125,10 @@ class releasewatch {
         }
         $data->seen = is_array($data->seen) ? array_values(array_map('strval', $data->seen)) : [];
         $data->requests = is_array($data->requests) ? array_values(array_map('intval', $data->requests)) : [];
+        $data->lastresult = (string)$data->lastresult;
+        $data->lastdetail = (string)$data->lastdetail;
+        $data->failures = (int)$data->failures;
+        $data->newest = (string)$data->newest;
         return $data;
     }
 
@@ -124,6 +139,27 @@ class releasewatch {
      */
     public static function save(\stdClass $data): void {
         set_config('releasewatch', json_encode($data), 'block_sitepet');
+    }
+
+    /**
+     * Record the outcome of a check and store the data.
+     *
+     * A failure adds one to the failures in a row and success resets them; GitHub's rate limit is
+     * neither, since GitHub was reached and asked for a pause.
+     *
+     * @param \stdClass $data data
+     * @param string $result ok, unreachable, httperror, unexpected or ratelimit
+     * @param string $detail short detail shown to administrators (error message, HTTP status)
+     */
+    protected static function record(\stdClass $data, string $result, string $detail = ''): void {
+        $data->lastresult = $result;
+        $data->lastdetail = \core_text::substr(trim(preg_replace('/\s+/', ' ', $detail)), 0, 200);
+        if ($result === 'ok') {
+            $data->failures = 0;
+        } else if (in_array($result, self::FAILED_RESULTS, true)) {
+            $data->failures = (int)$data->failures + 1;
+        }
+        self::save($data);
     }
 
     /**
@@ -206,6 +242,7 @@ class releasewatch {
                 ],
             ]);
         } catch (\Throwable $e) {
+            self::record($data, 'unreachable', $e->getMessage());
             return 'Release watch: could not reach GitHub (' . $e->getMessage() . '); will try again next time.';
         }
 
@@ -219,31 +256,44 @@ class releasewatch {
             $data->pauseduntil = min($until, $now + DAYSECS);
             self::save($data);
             if ($status === 403 || $status === 429) {
+                self::record($data, 'ratelimit', (string)$status);
                 return "Release watch: GitHub rate limit (HTTP {$status}); paused until " . userdate($data->pauseduntil) . '.';
             }
         }
         if ($status === 404) {
+            self::record($data, 'httperror', '404');
             return 'Release watch: GitHub says ' . self::REPO . ' was not found (HTTP 404); will try again next time.';
         }
         if ($status !== 200) {
+            self::record($data, 'httperror', (string)$status);
             return "Release watch: GitHub answered HTTP {$status}; will try again next time.";
         }
         $refs = json_decode((string)$response->getBody(), true);
         if (!is_array($refs) || ($refs !== [] && !array_is_list($refs))) {
+            self::record($data, 'unexpected');
             return 'Release watch: GitHub sent something unexpected; will try again next time.';
         }
 
         $versions = self::versions_from_refs($refs, $branch);
+        $data->newest = $versions ? end($versions) : '';
+        $running = self::running_version();
         if ($data->branch !== $branch) {
-            // First check, or the site moved to another branch: remember what exists, announce nothing.
+            // First check, or the site moved to another branch: remember what exists, and announce only the newest
+            // release if it is newer than the site (owner, 2026-12-07: a 5.3.1 site must hear that 5.3.2 is out).
             $data->branch = $branch;
             $data->seen = $versions;
             $data->announce = '';
-            self::save($data);
-            return 'Release watch: first look at Moodle ' . $branch . ' (' . count($versions) . ' release(s)); nothing announced.';
+            $first = 'Release watch: first look at Moodle ' . $branch . ' (' . count($versions) . ' release(s)); ';
+            if ($data->newest === '' || !version_compare($data->newest, $running, '>')) {
+                self::record($data, 'ok');
+                return $first . 'nothing newer than ' . $running . '.';
+            }
+            $data->announce = $data->newest;
+            self::record($data, 'ok');
+            $sent = self::notify($data->newest);
+            return $first . 'Moodle ' . $data->newest . " is newer than {$running}; {$sent} notification(s) sent.";
         }
 
-        $running = self::running_version();
         $new = [];
         foreach (array_diff($versions, $data->seen) as $version) {
             if (version_compare($version, $running, '>')) {
@@ -258,7 +308,7 @@ class releasewatch {
                 $data->announce = $version;
             }
         }
-        self::save($data);
+        self::record($data, 'ok');
 
         $sent = 0;
         foreach ($new as $version) {
@@ -289,6 +339,66 @@ class releasewatch {
             return null;
         }
         return $data->announce;
+    }
+
+    /**
+     * The outcome of the last check, in words, for the settings page.
+     *
+     * @return string
+     */
+    public static function status_text(): string {
+        if (self::frequency() === 0) {
+            return get_string('releasewatchstatus_off', 'block_sitepet');
+        }
+        $data = self::load();
+        $result = $data->lastresult;
+        if ($result === 'ok' && $data->newest === '') {
+            $result = 'oknone';
+        }
+        $known = ['ok', 'oknone', 'unreachable', 'httperror', 'unexpected', 'ratelimit'];
+        if (!$data->lastcheck || !in_array($result, $known, true)) {
+            return get_string('releasewatchstatus_none', 'block_sitepet');
+        }
+        $format = get_string('strftimedatetimeshort', 'langconfig');
+        $a = (object)[
+            'time' => userdate((int)$data->lastcheck, $format),
+            'branch' => $data->branch,
+            'newest' => $data->newest,
+            'running' => self::running_version(),
+            'detail' => $data->lastdetail,
+            'failures' => (int)$data->failures,
+            'until' => userdate((int)$data->pauseduntil, $format),
+        ];
+        return get_string('releasewatchstatus_' . $result, 'block_sitepet', $a);
+    }
+
+    /**
+     * The block's warning when the last checks all failed, or null.
+     *
+     * @return string|null
+     */
+    public static function warning(): ?string {
+        if (self::frequency() === 0) {
+            return null;
+        }
+        $data = self::load();
+        if ($data->failures < self::FAILURES_BEFORE_WARNING || !in_array($data->lastresult, self::FAILED_RESULTS, true)) {
+            return null;
+        }
+        return get_string(
+            'releasewatchwarning',
+            'block_sitepet',
+            (object)['name' => notifier::pet_name(), 'failures' => (int)$data->failures]
+        );
+    }
+
+    /**
+     * The settings page section where the release checks are set (and switched off).
+     *
+     * @return \moodle_url
+     */
+    public static function settings_url(): \moodle_url {
+        return new \moodle_url('/admin/settings.php', ['section' => 'blocksettingsitepet'], 'admin-releasewatchfrequency');
     }
 
     /**

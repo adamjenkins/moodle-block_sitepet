@@ -122,6 +122,14 @@ class pet implements \renderable, \templatable {
             $condition = $this->state->timechecked ? 'happy' : 'waiting';
         }
         $name = notifier::pet_name();
+        $release = releasewatch::announcement();
+        $statustext = null;
+        if ($condition === 'happy' && $release !== null) {
+            // A newer release on GitHub: a well pet dances instead of just being happy (owner, 2026-12-07).
+            $condition = 'excited';
+            $statustext = get_string('status_aheadofgame', 'block_sitepet', (object)['name' => $name, 'version' => $release]);
+        }
+        $releasewarning = releasewatch::warning();
         $stage = (int)$this->state->stage;
 
         $list = [];
@@ -192,8 +200,6 @@ class pet implements \renderable, \templatable {
             }
         }
 
-        $release = releasewatch::announcement();
-
         return (object)[
             'domid' => \html_writer::random_id('block_sitepet'),
             'condition' => $condition,
@@ -202,7 +208,7 @@ class pet implements \renderable, \templatable {
             'speech' => $speech,
             'severity' => $severity,
             'name' => $name,
-            'statustext' => get_string('status_' . $condition, 'block_sitepet', $name),
+            'statustext' => $statustext ?? get_string('status_' . $condition, 'block_sitepet', $name),
             'alttext' => $alt,
             'skin' => $skin,
             'hasproblems' => !empty($list),
@@ -221,6 +227,11 @@ class pet implements \renderable, \templatable {
             'releasetext' => $release === null ? '' : get_string('releaseannounce', 'block_sitepet', $release),
             'releaseurl' => $release === null ? '' : releasewatch::notes_url($release)->out(false),
             'releaselinktext' => $release === null ? '' : get_string('releasenoteslink', 'block_sitepet', $release),
+            'hasreleasewarning' => $releasewarning !== null,
+            'releasewarningtext' => (string)$releasewarning,
+            'releasewarningurl' => $releasewarning !== null && has_capability('moodle/site:config', \context_system::instance())
+                ? releasewatch::settings_url()->out(false) : '',
+            'releasewarninglinktext' => get_string('releasewatchwarninglink', 'block_sitepet'),
         ];
     }
 

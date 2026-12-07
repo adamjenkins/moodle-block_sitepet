@@ -66,7 +66,8 @@ final class releasewatch_test extends \advanced_testcase {
     }
 
     /**
-     * The first check only remembers what exists; a later new release notifies every admin and is announced.
+     * The first check remembers what exists (none of it newer than the site); a later new release notifies every
+     * admin and is announced.
      */
     public function test_baseline_then_new_release(): void {
         $admin2 = $this->getDataGenerator()->create_user();
@@ -74,7 +75,7 @@ final class releasewatch_test extends \advanced_testcase {
         $sink = $this->redirectMessages();
         $now = time();
 
-        $this->mock->append($this->tags(['v5.3.0', 'v5.3.0-beta', 'v5.3.0-rc1', 'v5.3.1', 'v5.3.2']));
+        $this->mock->append($this->tags(['v5.3.0', 'v5.3.0-beta', 'v5.3.0-rc1', 'v5.3.1']));
         $this->assertStringContainsString('first look', releasewatch::run($now));
         $this->assertCount(1, $this->history);
         $this->assertSame(
@@ -83,14 +84,14 @@ final class releasewatch_test extends \advanced_testcase {
         );
         $this->assertSame(0, $sink->count());
         $this->assertNull(releasewatch::announcement());
-        $this->assertSame(['5.3.0', '5.3.1', '5.3.2'], releasewatch::load()->seen);
+        $this->assertSame(['5.3.0', '5.3.1'], releasewatch::load()->seen);
 
         // Not due yet: no request.
         releasewatch::run($now + 10 * MINSECS);
         $this->assertCount(1, $this->history);
 
-        // An hour later: 5.3.3 is out, and a beta of 5.3.4 that does not count.
-        $this->mock->append($this->tags(['v5.3.0', 'v5.3.1', 'v5.3.10-beta', 'v5.3.2', 'v5.3.3']));
+        // An hour later: 5.3.3 is out (5.3.2 was skipped in this test's story), and a beta that does not count.
+        $this->mock->append($this->tags(['v5.3.0', 'v5.3.1', 'v5.3.10-beta', 'v5.3.3']));
         $this->assertStringContainsString('5.3.3; 2 notification(s)', releasewatch::run($now + HOURSECS));
         $messages = $sink->get_messages();
         $this->assertCount(2, $messages);
@@ -104,10 +105,24 @@ final class releasewatch_test extends \advanced_testcase {
 
         // The same tags again: nothing new, no messages.
         $sink->clear();
-        $this->mock->append($this->tags(['v5.3.0', 'v5.3.1', 'v5.3.2', 'v5.3.3']));
+        $this->mock->append($this->tags(['v5.3.0', 'v5.3.1', 'v5.3.3']));
         releasewatch::run($now + 2 * HOURSECS);
         $this->assertSame(0, $sink->count());
         $this->assertSame('5.3.3', releasewatch::announcement());
+    }
+
+    /**
+     * A release newer than the site's is news even on the very first check (owner, 2026-12-07: a 5.3.1 site with
+     * the 5.3.2 tag out showed nothing).
+     */
+    public function test_first_check_announces_release_newer_than_site(): void {
+        $sink = $this->redirectMessages();
+        $this->mock->append($this->tags(['v5.3.0', 'v5.3.1', 'v5.3.2']));
+        $this->assertStringContainsString('first look', releasewatch::run(time()));
+        $this->assertSame('5.3.2', releasewatch::announcement());
+        $messages = $sink->get_messages();
+        $this->assertCount(1, $messages);
+        $this->assertSame('Hey! Moodle 5.3.2 is out!', $messages[0]->subject);
     }
 
     /**
@@ -146,13 +161,76 @@ final class releasewatch_test extends \advanced_testcase {
         $CFG->release = '5.3.3 (Build: 20261210)';
         $this->assertNull(releasewatch::announcement());
 
-        // Upgraded to 5.4: the first check on the new branch is a new baseline, so old 5.4 tags are not news.
+        // Upgraded to 5.4.0: the first check on the new branch is a new baseline, but 5.4.1 is newer than the site.
         $CFG->branch = '504';
         $CFG->release = '5.4.0 (Build: 20270420)';
         $this->mock->append($this->tags(['v5.4.0', 'v5.4.1']));
         $this->assertStringContainsString('first look at Moodle 5.4', releasewatch::run($now + 3 * HOURSECS));
-        $this->assertSame(2, $sink->count());
-        $this->assertNull(releasewatch::announcement());
+        $this->assertSame(3, $sink->count());
+        $this->assertSame('5.4.1', releasewatch::announcement());
+    }
+
+    /**
+     * Every check's outcome is kept for the settings page; three failures in a row make the block say so, a rate
+     * limit is not a failure, success clears it, and Never hides it.
+     */
+    public function test_outcome_recorded_and_failures_warned(): void {
+        $now = time();
+        $this->assertSame('Not checked yet.', releasewatch::status_text());
+
+        $this->mock->append($this->tags(['v5.3.0', 'v5.3.1']));
+        releasewatch::run($now);
+        $data = releasewatch::load();
+        $this->assertSame('ok', $data->lastresult);
+        $this->assertSame('5.3.1', $data->newest);
+        $this->assertStringContainsString(
+            'OK. The newest Moodle 5.3 release on GitHub is 5.3.1; this site runs 5.3.1.',
+            releasewatch::status_text()
+        );
+
+        $down = fn() => new \GuzzleHttp\Exception\ConnectException(
+            "Could not resolve\n host: api.github.com",
+            new \GuzzleHttp\Psr7\Request('GET', releasewatch::API)
+        );
+        $this->mock->append($down());
+        releasewatch::run($now + HOURSECS);
+        $this->mock->append($down());
+        releasewatch::run($now + 2 * HOURSECS);
+        $this->assertSame(2, releasewatch::load()->failures);
+        $this->assertNull(releasewatch::warning());
+
+        // GitHub's rate limit neither counts as a failure nor resets the count.
+        $this->mock->append(new Response(429, ['Retry-After' => '60'], ''));
+        releasewatch::run($now + 3 * HOURSECS);
+        $this->assertSame('ratelimit', releasewatch::load()->lastresult);
+        $this->assertSame(2, releasewatch::load()->failures);
+        $this->assertStringContainsString('GitHub asked for a pause (HTTP 429)', releasewatch::status_text());
+
+        $this->mock->append($down());
+        releasewatch::run($now + 4 * HOURSECS);
+        $this->assertSame(3, releasewatch::load()->failures);
+        $this->assertStringContainsString(
+            'could not reach GitHub (Could not resolve host: api.github.com). Failed checks in a row: 3.',
+            releasewatch::status_text()
+        );
+        $this->assertSame("Byte can't check GitHub for new Moodle releases: the last 3 checks failed.", releasewatch::warning());
+
+        $this->mock->append(new Response(500, [], 'oops'));
+        releasewatch::run($now + 5 * HOURSECS);
+        $this->assertStringContainsString(
+            'GitHub answered with an error (HTTP 500). Failed checks in a row: 4.',
+            releasewatch::status_text()
+        );
+
+        set_config('releasewatchfrequency', 0, 'block_sitepet');
+        $this->assertNull(releasewatch::warning());
+        $this->assertSame('Release checks are off.', releasewatch::status_text());
+        set_config('releasewatchfrequency', HOURSECS, 'block_sitepet');
+
+        $this->mock->append($this->tags(['v5.3.0', 'v5.3.1']));
+        releasewatch::run($now + 6 * HOURSECS);
+        $this->assertSame(0, releasewatch::load()->failures);
+        $this->assertNull(releasewatch::warning());
     }
 
     /**

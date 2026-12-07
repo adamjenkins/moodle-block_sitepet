@@ -250,11 +250,37 @@ final class block_test extends \advanced_testcase {
         $this->assertStringContainsString('block_sitepet-release', $html);
         $this->assertStringContainsString('Hey! Moodle 5.3.2 is out! You might want to upgrade.', $html);
         $this->assertStringContainsString('href="https://moodledev.io/general/releases/5.3/5.3.2"', $html);
-        $this->assertStringContainsString('Byte is happy.', $html);
+        // A well pet dances instead of just being happy while a newer release waits.
+        $this->assertStringContainsString('Byte is ready to get ahead of the game: Moodle 5.3.2 is out!', $html);
+        $this->assertStringContainsString('data-condition="excited"', $html);
+        $this->assertStringNotContainsString('Byte is happy.', $html);
         $this->assertStringNotContainsString('[[', $html);
 
         $CFG->release = '5.3.2 (Build: 20261207)';
-        $this->assertStringNotContainsString('block_sitepet-release', $this->render_block());
+        $html = $this->render_block();
+        $this->assertStringNotContainsString('block_sitepet-release', $html);
+        $this->assertStringContainsString('Byte is happy.', $html);
+    }
+
+    /**
+     * When the GitHub checks keep failing, the block says so and links admins to the setting that turns them off.
+     */
+    public function test_failing_release_checks_are_shown(): void {
+        global $CFG;
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        $this->make_healthy();
+        $CFG->branch = '503';
+        set_config('releasewatch', json_encode(['branch' => '5.3', 'lastcheck' => time(), 'lastresult' => 'unreachable',
+            'lastdetail' => 'timed out', 'failures' => 2]), 'block_sitepet');
+        $this->assertStringNotContainsString('block_sitepet-releasewarning', $this->render_block());
+
+        set_config('releasewatch', json_encode(['branch' => '5.3', 'lastcheck' => time(), 'lastresult' => 'unreachable',
+            'lastdetail' => 'timed out', 'failures' => 3]), 'block_sitepet');
+        $html = $this->render_block();
+        $this->assertStringContainsString('Byte can&#039;t check GitHub for new Moodle releases: the last 3 checks failed.', $html);
+        $this->assertStringContainsString('section=blocksettingsitepet#admin-releasewatchfrequency', $html);
+        $this->assertStringContainsString('Release check settings', $html);
     }
 
     /**

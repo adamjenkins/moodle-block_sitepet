@@ -31,6 +31,7 @@
     * stagetext, streak, streaktext, feedstoday, checkedtext
     * hasrecent, recent - list of {healthy, text}
     * hasrelease, releasetext, releaseurl, releaselinktext - a new Moodle release on the site's branch
+    * hasreleasewarning, releasewarningtext, releasewarningurl, releasewarninglinktext - GitHub checks keep failing
 
     Example context (json):
     {
@@ -61,7 +62,11 @@
         "hasrelease": true,
         "releasetext": "Hey! Moodle 5.3.3 is out! You might want to upgrade.",
         "releaseurl": "https://moodledev.io/general/releases/5.3/5.3.3",
-        "releaselinktext": "What's new in 5.3.3"
+        "releaselinktext": "What's new in 5.3.3",
+        "hasreleasewarning": false,
+        "releasewarningtext": "",
+        "releasewarningurl": "",
+        "releasewarninglinktext": "Turn off release checks"
     }
 }}
 <div class="block_sitepet-wrap block_sitepet--{{condition}} block_sitepet-trait--{{trait}}" data-region="block_sitepet" data-condition="{{condition}}">
@@ -71,6 +76,14 @@
         <a href="{{releaseurl}}" class="block_sitepet-releaselink">{{releaselinktext}}</a>
     </p>
     {{/hasrelease}}
+    {{#hasreleasewarning}}
+    <p class="block_sitepet-releasewarning small text-body-secondary mb-2">
+        <span class="block_sitepet-releasewarningtext">{{releasewarningtext}}</span>
+        {{#releasewarningurl}}
+        <a href="{{releasewarningurl}}" class="block_sitepet-releasewarninglink">{{releasewarninglinktext}}</a>
+        {{/releasewarningurl}}
+    </p>
+    {{/hasreleasewarning}}
     {{#hasproblems}}
     <details class="block_sitepet-details">
         <summary class="block_sitepet-summary">

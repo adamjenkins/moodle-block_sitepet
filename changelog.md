@@ -1,5 +1,23 @@
 # Changelog
 
+## [0.2.2] - 2026-12-07
+
+### Added
+
+- The settings page shows the outcome of the last GitHub release check: OK with the newest
+  release on the branch, or what went wrong.
+- After 3 failed checks in a row the block says the pet can't check GitHub for new releases, with
+  a link to *Check for new Moodle releases* (where Never turns the checks off). Rate limits do not
+  count; a successful check clears it.
+- A well pet with a newer release waiting dances: "Byte is ready to get ahead of the game: Moodle
+  5.3.2 is out!"
+
+### Fixed
+
+- The first check (after installing, or on a new branch) announced nothing, so a site already
+  behind on its branch (5.3.1 with 5.3.2 tagged) was never told. It now announces the newest
+  release when it is newer than the site.
+
 ## [0.2.1] - 2026-12-06
 
 ### Added

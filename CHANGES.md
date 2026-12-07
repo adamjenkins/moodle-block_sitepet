@@ -1,5 +1,19 @@
 # Changes
 
+## 0.2.2 (2026-12-07)
+
+- Fixed: a site already behind on its branch heard nothing. The first check only remembered the
+  releases on GitHub, so a 5.3.1 site with 5.3.2 already tagged never announced it. Now the first
+  check announces the newest release if it is newer than the site (and notifies the
+  administrators once); older releases are still never announced.
+- New: while a newer release waits and the pet is otherwise well, it dances and says "Byte is
+  ready to get ahead of the game: Moodle 5.3.2 is out!" instead of "Byte is happy."
+- New: the settings page shows the outcome of the last GitHub check (OK with the newest release,
+  or the error), so you can see the release watch is working.
+- New: after 3 failed checks in a row (GitHub unreachable, an HTTP error or an answer it cannot
+  read) the block says the pet can't check GitHub, with a link to the setting where the checks
+  can be turned off. A rate limit does not count; a successful check clears the warning.
+
 ## 0.2.1 (2026-12-06)
 
 - Adds `composer.json`, so the plugin can be installed from Packagist as
