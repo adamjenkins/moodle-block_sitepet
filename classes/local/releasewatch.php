@@ -277,53 +277,68 @@ class releasewatch {
         $versions = self::versions_from_refs($refs, $branch);
         $data->newest = $versions ? end($versions) : '';
         $running = self::running_version();
-        if ($data->branch !== $branch) {
-            // First check, or the site moved to another branch: remember what exists, and announce only the newest
-            // release if it is newer than the site (owner, 2026-12-07: a 5.3.1 site must hear that 5.3.2 is out).
+        $first = $data->branch !== $branch;
+        if ($first) {
+            // First check, or the site moved to another branch: start the list afresh.
             $data->branch = $branch;
             $data->seen = $versions;
             $data->announce = '';
-            $first = 'Release watch: first look at Moodle ' . $branch . ' (' . count($versions) . ' release(s)); ';
-            if ($data->newest === '' || !version_compare($data->newest, $running, '>')) {
-                self::record($data, 'ok');
-                return $first . 'nothing newer than ' . $running . '.';
-            }
-            $data->announce = $data->newest;
-            self::record($data, 'ok');
-            $sent = self::notify($data->newest);
-            return $first . 'Moodle ' . $data->newest . " is newer than {$running}; {$sent} notification(s) sent.";
+            $new = [];
+        } else {
+            $new = array_values(array_filter(
+                array_diff($versions, $data->seen),
+                fn($version) => version_compare($version, $running, '>')
+            ));
+            $data->seen = array_values(array_unique(array_merge($data->seen, $versions)));
+            usort($data->seen, 'version_compare');
         }
 
-        $new = [];
-        foreach (array_diff($versions, $data->seen) as $version) {
-            if (version_compare($version, $running, '>')) {
-                $new[] = $version;
-            }
-        }
-        $data->seen = array_values(array_unique(array_merge($data->seen, $versions)));
-        usort($data->seen, 'version_compare');
-        usort($new, 'version_compare');
-        foreach ($new as $version) {
-            if ($data->announce === '' || version_compare($version, $data->announce, '>')) {
-                $data->announce = $version;
-            }
+        // Owner, 2026-12-07: whenever GitHub has a release of this branch newer than the site runs, say so, whether it
+        // appeared just now, was there at the first check, or was filed as seen by an older version of this plugin.
+        // `announce` is the newest version the administrators were notified about, so each is notified once.
+        $newest = self::newest_known($data);
+        $notify = $newest !== '' && version_compare($newest, $running, '>') &&
+            ($data->announce === '' || version_compare($newest, $data->announce, '>'));
+        if ($notify) {
+            $data->announce = $newest;
         }
         self::record($data, 'ok');
+        $sent = $notify ? self::notify($newest) : 0;
 
-        $sent = 0;
-        foreach ($new as $version) {
-            $sent += self::notify($version);
+        $said = $notify ? "Moodle {$newest} is newer than {$running}; {$sent} notification(s) sent."
+            : ($newest !== '' && version_compare($newest, $running, '>') ? "Moodle {$newest} already announced."
+            : "nothing newer than {$running}.");
+        if ($first) {
+            return 'Release watch: first look at Moodle ' . $branch . ' (' . count($versions) . ' release(s)); ' . $said;
         }
         if (!$new) {
-            return 'Release watch: no new Moodle ' . $branch . ' release.';
+            return 'Release watch: no new Moodle ' . $branch . ' release; ' . $said;
         }
-        return 'Release watch: new Moodle release(s) ' . implode(', ', $new) . "; {$sent} notification(s) sent.";
+        return 'Release watch: new Moodle release(s) ' . implode(', ', $new) . '; ' . $said;
+    }
+
+    /**
+     * The newest version of the stored branch known from GitHub (the last check, the seen list, the announced one).
+     *
+     * @param \stdClass $data data
+     * @return string "x.y.z", or '' if none
+     */
+    protected static function newest_known(\stdClass $data): string {
+        $newest = '';
+        foreach (array_merge($data->seen, [$data->newest, $data->announce]) as $version) {
+            $version = (string)$version;
+            if ($version !== '' && ($newest === '' || version_compare($version, $newest, '>'))) {
+                $newest = $version;
+            }
+        }
+        return $newest;
     }
 
     /**
      * The version the block should announce, or null.
      *
-     * It stays until a newer release replaces it, or until the site runs that version or a later one.
+     * The newest release of the site's branch known from GitHub, as long as it is newer than what the site runs. Read
+     * from the stored data, so it shows without waiting for a check.
      *
      * @return string|null
      */
@@ -332,13 +347,14 @@ class releasewatch {
             return null;
         }
         $data = self::load();
-        if ($data->announce === '' || $data->branch !== self::site_branch()) {
+        if ($data->branch === '' || $data->branch !== self::site_branch()) {
             return null;
         }
-        if (!version_compare($data->announce, self::running_version(), '>')) {
+        $newest = self::newest_known($data);
+        if ($newest === '' || !version_compare($newest, self::running_version(), '>')) {
             return null;
         }
-        return $data->announce;
+        return $newest;
     }
 
     /**

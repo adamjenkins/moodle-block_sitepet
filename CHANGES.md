@@ -1,5 +1,14 @@
 # Changes
 
+## 0.2.3 (2026-12-07)
+
+- Fixed: a newer release was still not announced on a site whose earlier check (0.2.0 or 0.2.1)
+  had already filed it as seen: the settings page said "The newest Moodle 5.3 release on GitHub
+  is 5.3.2; this site runs 5.3.1" while the pet stayed happy. The block now announces the newest
+  release of the site's branch known from GitHub whenever it is newer than the version the site
+  runs, straight from the stored data (no new check needed), and the administrators are notified
+  once per version at the next check.
+
 ## 0.2.2 (2026-12-07)
 
 - Fixed: a site already behind on its branch heard nothing. The first check only remembered the

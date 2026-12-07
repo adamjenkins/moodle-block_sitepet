@@ -92,7 +92,10 @@ final class releasewatch_test extends \advanced_testcase {
 
         // An hour later: 5.3.3 is out (5.3.2 was skipped in this test's story), and a beta that does not count.
         $this->mock->append($this->tags(['v5.3.0', 'v5.3.1', 'v5.3.10-beta', 'v5.3.3']));
-        $this->assertStringContainsString('5.3.3; 2 notification(s)', releasewatch::run($now + HOURSECS));
+        $this->assertStringContainsString(
+            'new Moodle release(s) 5.3.3; Moodle 5.3.3 is newer than 5.3.1; 2 notification(s)',
+            releasewatch::run($now + HOURSECS)
+        );
         $messages = $sink->get_messages();
         $this->assertCount(2, $messages);
         $this->assertSame('newrelease', $messages[0]->eventtype);
@@ -123,6 +126,30 @@ final class releasewatch_test extends \advanced_testcase {
         $messages = $sink->get_messages();
         $this->assertCount(1, $messages);
         $this->assertSame('Hey! Moodle 5.3.2 is out!', $messages[0]->subject);
+    }
+
+    /**
+     * A site whose earlier check already filed a newer release as seen (0.2.0/0.2.1 baseline) still announces it,
+     * without a check, and notifies once at the next check (owner, 2026-12-07: status said 5.3.2 is newest, site runs
+     * 5.3.1, and Byte was just happy).
+     */
+    public function test_newer_release_already_seen_is_announced(): void {
+        $sink = $this->redirectMessages();
+        set_config('releasewatch', json_encode(['branch' => '5.3', 'seen' => ['5.3.0', '5.3.1', '5.3.2'],
+            'announce' => '', 'lastcheck' => time() - DAYSECS]), 'block_sitepet');
+        $this->assertSame('5.3.2', releasewatch::announcement());
+
+        $this->mock->append($this->tags(['v5.3.0', 'v5.3.1', 'v5.3.2']));
+        releasewatch::run(time());
+        $this->assertSame('5.3.2', releasewatch::announcement());
+        $this->assertSame(1, $sink->count());
+
+        // The next check finds nothing new: no second notification.
+        $sink->clear();
+        $this->mock->append($this->tags(['v5.3.0', 'v5.3.1', 'v5.3.2']));
+        releasewatch::run(time() + HOURSECS);
+        $this->assertSame(0, $sink->count());
+        $this->assertSame('5.3.2', releasewatch::announcement());
     }
 
     /**

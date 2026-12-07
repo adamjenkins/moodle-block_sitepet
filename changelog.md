@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.2.3] - 2026-12-07
+
+### Fixed
+
+- A newer release already on the seen list (filed by a 0.2.0 or 0.2.1 check) was never announced, though the
+  settings page named it. The block now compares the newest release known from GitHub with the running
+  version, at every render, and notifies administrators once per version.
+
 ## [0.2.2] - 2026-12-07
 
 ### Added
