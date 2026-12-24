@@ -1,5 +1,15 @@
 # Changelog
 
+## [Unreleased]
+
+### Changed
+
+- The privacy provider declares GitHub (api.github.com) as an external location, listing what the release watch
+  sends: the repository name moodle/moodle, the site's Moodle branch and the fixed user agent "Moodle
+  block_sitepet". No personal data or site address is sent; the plugin still stores no personal data.
+- The release-watch task's log lines come from language strings (`releasewatchlog_*`) and can be translated. The
+  English wording is unchanged.
+
 ## [0.2.3] - 2026-12-07
 
 ### Fixed

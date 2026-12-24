@@ -24,19 +24,93 @@
 
 namespace block_sitepet\privacy;
 
+use core_privacy\local\metadata\collection;
+use core_privacy\local\request\approved_contextlist;
+use core_privacy\local\request\approved_userlist;
+use core_privacy\local\request\contextlist;
+use core_privacy\local\request\userlist;
+
 /**
- * The pet's state is site-level (plugin config); no personal data is stored.
+ * Declares the one outside system the plugin contacts; it stores no personal data.
  *
- * Notifications to administrators go through the core Message API, which
- * owns and exports that data.
+ * The pet's state is site-level (plugin config). Notifications to administrators go through the core
+ * Message API, which owns and exports that data. The release watch (\block_sitepet\local\releasewatch::run())
+ * sends GitHub one GET request to api.github.com/repos/moodle/moodle/git/matching-refs/tags/v(branch). with
+ * only the headers Accept and User-Agent "Moodle block_sitepet". The User-Agent is set explicitly, so core's
+ * MoodleBot user agent, which carries the site address, is not sent. No user data, site address or other site
+ * data is sent, so the request methods below have nothing to find, export or delete. They are there because
+ * a metadata provider that lists an item must also be a request provider (manager::component_is_compliant()).
  */
-class provider implements \core_privacy\local\metadata\null_provider {
+class provider implements
+    \core_privacy\local\metadata\provider,
+    \core_privacy\local\request\core_userlist_provider,
+    \core_privacy\local\request\plugin\provider {
     /**
-     * Get the language string identifier explaining why no data is stored.
+     * Describe the outside location the release watch contacts.
      *
-     * @return string
+     * @param collection $collection the collection to add to
+     * @return collection
      */
-    public static function get_reason(): string {
-        return 'privacy:metadata';
+    public static function get_metadata(collection $collection): collection {
+        $collection->add_external_location_link(
+            'github',
+            [
+                'repository' => 'privacy:metadata:github:repository',
+                'branch' => 'privacy:metadata:github:branch',
+                'useragent' => 'privacy:metadata:github:useragent',
+            ],
+            'privacy:metadata:github'
+        );
+        return $collection;
+    }
+
+    /**
+     * No contexts hold personal data from this plugin.
+     *
+     * @param int $userid the user
+     * @return contextlist an empty list
+     */
+    public static function get_contexts_for_userid(int $userid): contextlist {
+        return new contextlist();
+    }
+
+    /**
+     * No users have personal data from this plugin.
+     *
+     * @param userlist $userlist the list to fill (left empty)
+     */
+    public static function get_users_in_context(userlist $userlist): void {
+    }
+
+    /**
+     * Nothing to export.
+     *
+     * @param approved_contextlist $contextlist the approved contexts
+     */
+    public static function export_user_data(approved_contextlist $contextlist): void {
+    }
+
+    /**
+     * Nothing to delete.
+     *
+     * @param \context $context the context
+     */
+    public static function delete_data_for_all_users_in_context(\context $context): void {
+    }
+
+    /**
+     * Nothing to delete.
+     *
+     * @param approved_contextlist $contextlist the approved contexts
+     */
+    public static function delete_data_for_user(approved_contextlist $contextlist): void {
+    }
+
+    /**
+     * Nothing to delete.
+     *
+     * @param approved_userlist $userlist the approved users
+     */
+    public static function delete_data_for_users(approved_userlist $userlist): void {
     }
 }

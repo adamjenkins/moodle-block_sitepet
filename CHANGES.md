@@ -1,5 +1,15 @@
 # Changes
 
+## Unreleased
+
+- Privacy: the plugin now declares GitHub (api.github.com) as an outside location in Moodle's
+  privacy registry (Site administration > Users > Privacy and policies > Plugin privacy registry).
+  It describes exactly what the release watch sends: the repository name moodle/moodle, the site's
+  Moodle branch (such as 5.3) and the fixed user agent "Moodle block_sitepet". No personal data, no
+  site address and no other site data is sent, and the plugin still stores no personal data.
+- The release-watch scheduled task's log lines (for example "Release watch: no check due.") now
+  come from the language pack, so they can be translated. The English wording is unchanged.
+
 ## 0.2.3 (2026-12-07)
 
 - Fixed: a newer release was still not announced on a site whose earlier check (0.2.0 or 0.2.1)

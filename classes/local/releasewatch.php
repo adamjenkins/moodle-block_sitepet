@@ -205,23 +205,23 @@ class releasewatch {
     public static function run(int $now): string {
         $frequency = self::frequency();
         if ($frequency === 0) {
-            return 'Release watch is off.';
+            return self::log('off');
         }
         $branch = self::site_branch();
         if ($branch === null) {
-            return 'Release watch: the site branch is unknown.';
+            return self::log('nobranch');
         }
         $data = self::load();
         if ($now < (int)$data->pauseduntil) {
-            return 'Release watch: GitHub asked us to wait until ' . userdate((int)$data->pauseduntil) . '.';
+            return self::log('paused', userdate((int)$data->pauseduntil));
         }
         // A little slack, so a check due "in an hour" is not pushed to the next task run by cron jitter.
         if ($data->lastcheck && $now - (int)$data->lastcheck < $frequency - 30) {
-            return 'Release watch: no check due.';
+            return self::log('notdue');
         }
         if (self::requests_in_last_hour($data, $now) >= self::MAX_REQUESTS_PER_HOUR) {
             self::save($data);
-            return 'Release watch: ' . self::MAX_REQUESTS_PER_HOUR . ' GitHub requests in the last hour; skipped.';
+            return self::log('capped', self::MAX_REQUESTS_PER_HOUR);
         }
 
         // The request counts from the moment it is attempted, whatever happens to it.
@@ -243,7 +243,7 @@ class releasewatch {
             ]);
         } catch (\Throwable $e) {
             self::record($data, 'unreachable', $e->getMessage());
-            return 'Release watch: could not reach GitHub (' . $e->getMessage() . '); will try again next time.';
+            return self::log('unreachable', $e->getMessage());
         }
 
         $status = $response->getStatusCode();
@@ -257,21 +257,21 @@ class releasewatch {
             self::save($data);
             if ($status === 403 || $status === 429) {
                 self::record($data, 'ratelimit', (string)$status);
-                return "Release watch: GitHub rate limit (HTTP {$status}); paused until " . userdate($data->pauseduntil) . '.';
+                return self::log('ratelimit', (object)['status' => $status, 'until' => userdate($data->pauseduntil)]);
             }
         }
         if ($status === 404) {
             self::record($data, 'httperror', '404');
-            return 'Release watch: GitHub says ' . self::REPO . ' was not found (HTTP 404); will try again next time.';
+            return self::log('notfound', self::REPO);
         }
         if ($status !== 200) {
             self::record($data, 'httperror', (string)$status);
-            return "Release watch: GitHub answered HTTP {$status}; will try again next time.";
+            return self::log('httperror', $status);
         }
         $refs = json_decode((string)$response->getBody(), true);
         if (!is_array($refs) || ($refs !== [] && !array_is_list($refs))) {
             self::record($data, 'unexpected');
-            return 'Release watch: GitHub sent something unexpected; will try again next time.';
+            return self::log('unexpected');
         }
 
         $versions = self::versions_from_refs($refs, $branch);
@@ -305,16 +305,31 @@ class releasewatch {
         self::record($data, 'ok');
         $sent = $notify ? self::notify($newest) : 0;
 
-        $said = $notify ? "Moodle {$newest} is newer than {$running}; {$sent} notification(s) sent."
-            : ($newest !== '' && version_compare($newest, $running, '>') ? "Moodle {$newest} already announced."
-            : "nothing newer than {$running}.");
+        if ($notify) {
+            $said = self::log('notified', (object)['newest' => $newest, 'running' => $running, 'sent' => $sent]);
+        } else if ($newest !== '' && version_compare($newest, $running, '>')) {
+            $said = self::log('announced', $newest);
+        } else {
+            $said = self::log('nothingnewer', $running);
+        }
         if ($first) {
-            return 'Release watch: first look at Moodle ' . $branch . ' (' . count($versions) . ' release(s)); ' . $said;
+            return self::log('first', (object)['branch' => $branch, 'count' => count($versions), 'said' => $said]);
         }
         if (!$new) {
-            return 'Release watch: no new Moodle ' . $branch . ' release; ' . $said;
+            return self::log('nonew', (object)['branch' => $branch, 'said' => $said]);
         }
-        return 'Release watch: new Moodle release(s) ' . implode(', ', $new) . '; ' . $said;
+        return self::log('new', (object)['versions' => implode(', ', $new), 'said' => $said]);
+    }
+
+    /**
+     * A line for the task log, from the language strings releasewatchlog_*.
+     *
+     * @param string $key the part of the string id after releasewatchlog_
+     * @param mixed $a the string's placeholder value(s)
+     * @return string
+     */
+    protected static function log(string $key, $a = null): string {
+        return get_string('releasewatchlog_' . $key, 'block_sitepet', $a);
     }
 
     /**

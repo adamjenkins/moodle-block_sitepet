@@ -163,8 +163,10 @@ as text, and animations only play when the user has not asked for reduced motion
 
 The plugin stores site-level state only, no personal data. To hear about new Moodle releases
 it calls api.github.com, sending only the public repository name moodle/moodle and the site's
-branch (as the tag prefix, such as `v5.3.`), and stores only the releases seen and the times of
-its own requests.
+branch (as the tag prefix, such as `v5.3.`), with the fixed user agent "Moodle block_sitepet"
+(no site address), and stores only the releases seen and the times of its own requests. The
+privacy provider declares this call as an external location, so it is listed in Moodle's plugin
+privacy registry.
 
 ## Licence
 
