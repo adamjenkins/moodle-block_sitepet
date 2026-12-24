@@ -224,8 +224,9 @@ summary.block_sitepet-summary::-webkit-details-marker {
         animation: block_sitepet-swagger 2.4s ease-in-out infinite;
     }
 
-    .block_sitepet-trait--anxious .block_sitepet-pet .sp-bob {
-        animation: block_sitepet-tremble .3s linear infinite;
+    /* An anxious pet shivers briefly, then rests; while it is well it just bobs like any other. */
+    .block_sitepet-trait--anxious:not(.block_sitepet--happy):not(.block_sitepet--excited) .block_sitepet-pet .sp-bob {
+        animation: block_sitepet-shiver 4s ease-in-out infinite;
     }
 
     .block_sitepet-pet .sp-bubble,
@@ -278,16 +279,28 @@ summary.block_sitepet-summary::-webkit-details-marker {
     }
 }
 
-@keyframes block_sitepet-tremble {
+@keyframes block_sitepet-shiver {
     0%,
+    14%,
     100% {
-        transform: translateX(0);
+        transform: translate(0, 0);
     }
-    25% {
-        transform: translateX(-.6px);
+    2%,
+    7% {
+        transform: translate(-.8px, 0);
+        animation-timing-function: linear;
     }
-    75% {
-        transform: translateX(.6px);
+    4.5%,
+    9.5% {
+        transform: translate(.8px, 0);
+        animation-timing-function: linear;
+    }
+    12% {
+        transform: translate(-.4px, 0);
+        animation-timing-function: linear;
+    }
+    57% {
+        transform: translate(0, -3px);
     }
 }
 

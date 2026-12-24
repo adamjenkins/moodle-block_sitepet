@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [0.2.4] - 2026-12-24
 
 ### Changed
 
@@ -9,6 +9,13 @@
   block_sitepet". No personal data or site address is sent; the plugin still stores no personal data.
 - The release-watch task's log lines come from language strings (`releasewatchlog_*`) and can be translated. The
   English wording is unchanged.
+- `.gitattributes` keeps development files (`.github` and the like) out of ZIPs made with `git archive`.
+
+### Fixed
+
+- A pet with the anxious trait trembled without stopping, in every mood, which looked like a display glitch. It
+  now shivers for about half a second, rests and bobs once, in a 4-second cycle (`block_sitepet-shiver` in
+  `styles.css`), and only while it is neither happy nor excited. Reduced motion still switches it off.
 
 ## [0.2.3] - 2026-12-07
 

@@ -73,7 +73,8 @@ comes from something real on the site:
 | Calendar | A woolly hat in winter, sunglasses on summer days (setting *Hemisphere*: northern, southern or no seasons); New Year's Day |
 
 **Traits.** Over time the pet grows a personality, shown in the block and in its small talk:
-*anxious* (5 or more unwell days in the last 14: it trembles, and sweats when anything is wrong),
+*anxious* (5 or more unwell days in the last 14: it shivers now and then unless it is happy or excited,
+and sweats when anything is wrong),
 *confident* (a 14-day healthy streak: it swaggers), *eager* (core updates installed within a week of
 release at least as often as not) or *easy-going*. Traits change only the pet's manner, never the
 health rules.

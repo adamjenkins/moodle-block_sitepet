@@ -1,7 +1,9 @@
 # Changes
 
-## Unreleased
+## 0.2.4 (2026-12-24)
 
+- An anxious pet no longer trembles without stopping. It shivers for a moment and then rests, and only while it is
+  neither happy nor excited.
 - Privacy: the plugin now declares GitHub (api.github.com) as an outside location in Moodle's
   privacy registry (Site administration > Users > Privacy and policies > Plugin privacy registry).
   It describes exactly what the release watch sends: the repository name moodle/moodle, the site's
